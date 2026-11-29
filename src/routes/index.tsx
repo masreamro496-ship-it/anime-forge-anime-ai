@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Sparkles,
   Play,
@@ -29,6 +29,7 @@ import { GlobalLanguageSelector } from "@/components/LanguageSwitcher";
 import gameComingSoon from "@/assets/world-cup-game.jpg";
 import { PaidFeatureGate } from "@/components/PaidFeatureGate";
 import MascotScene from "@/components/MascotScene";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -157,18 +158,91 @@ function calculateWinner(squares: (string | null)[]) {
   return null;
 }
 
+type GameMode = "robot" | "friend";
+
+function getBestRobotMove(squares: (string | null)[]) {
+  let bestScore = Number.NEGATIVE_INFINITY;
+  const bestMoves: number[] = [];
+
+  for (let index = 0; index < squares.length; index += 1) {
+    if (squares[index] !== null) continue;
+
+    const nextBoard = squares.slice();
+    nextBoard[index] = "O";
+    const score = getMinimaxScore(nextBoard, false, 1);
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestMoves.length = 0;
+      bestMoves.push(index);
+    } else if (score === bestScore) {
+      bestMoves.push(index);
+    }
+  }
+
+  if (bestMoves.length === 0) return null;
+  return bestMoves[Math.floor(Math.random() * bestMoves.length)] ?? null;
+}
+
+function getMinimaxScore(squares: (string | null)[], isRobotTurn: boolean, depth: number): number {
+  const winner = calculateWinner(squares)?.winner;
+  if (winner === "O") return 10 - depth;
+  if (winner === "X") return depth - 10;
+  if (squares.every((cell) => cell !== null)) return 0;
+
+  let bestScore = isRobotTurn ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+  const turn = isRobotTurn ? "O" : "X";
+
+  for (let index = 0; index < squares.length; index += 1) {
+    if (squares[index] !== null) continue;
+
+    const nextBoard = squares.slice();
+    nextBoard[index] = turn;
+    const score = getMinimaxScore(nextBoard, !isRobotTurn, depth + 1);
+    bestScore = isRobotTurn ? Math.max(bestScore, score) : Math.min(bestScore, score);
+  }
+
+  return bestScore;
+}
+
 function TicTacToe() {
   const [board, setBoard] = useState<(string | null)[]>(Array(9).fill(null));
   const [isXNext, setIsXNext] = useState(true);
   const [scores, setScores] = useState({ X: 0, O: 0, draw: 0 });
+  const [gameMode, setGameMode] = useState<GameMode>("robot");
 
   const result = calculateWinner(board);
   const winner = result?.winner ?? null;
   const winLine = result?.line ?? [];
   const isDraw = !winner && board.every((cell) => cell !== null);
+  const isRobotThinking = gameMode === "robot" && !isXNext && !winner && !isDraw;
+
+  useEffect(() => {
+    if (!isRobotThinking) return;
+
+    const timer = window.setTimeout(() => {
+      const move = getBestRobotMove(board);
+      if (move === null) return;
+
+      const nextBoard = board.slice();
+      nextBoard[move] = "O";
+      const nextResult = calculateWinner(nextBoard);
+
+      if (nextResult?.winner === "O") {
+        setScores((current) => ({ ...current, O: current.O + 1 }));
+      } else if (nextBoard.every((cell) => cell !== null)) {
+        setScores((current) => ({ ...current, draw: current.draw + 1 }));
+      }
+
+      setBoard(nextBoard);
+      setIsXNext(true);
+    }, 240);
+
+    return () => window.clearTimeout(timer);
+  }, [board, isRobotThinking]);
 
   function handleClick(index: number) {
-    if (board[index] || winner) return;
+    if (board[index] || winner || isDraw || isRobotThinking) return;
     const nextBoard = board.slice();
     nextBoard[index] = isXNext ? "X" : "O";
     setBoard(nextBoard);
@@ -183,30 +257,65 @@ function TicTacToe() {
     setIsXNext(!isXNext);
   }
 
-  function resetBoard() {
+  function resetBoard(nextMode = gameMode) {
+    setGameMode(nextMode);
     setBoard(Array(9).fill(null));
     setIsXNext(true);
   }
 
   let statusText: string;
   if (winner) {
-    statusText = `🎉 الفائز هو: ${winner}`;
+    statusText = gameMode === "robot"
+      ? winner === "X" ? "مبروك! كسبت الروبوت" : "الروبوت كسب الجولة"
+      : `الفائز هو: ${winner}`;
   } else if (isDraw) {
-    statusText = "🤝 تعادل! محدش كسب";
+    statusText = "تعادل! جولة قوية من الطرفين";
+  } else if (isRobotThinking) {
+    statusText = "الروبوت بيحلّل أفضل حركة...";
+  } else if (gameMode === "robot") {
+    statusText = "دورك — أنت X";
   } else {
     statusText = `دور اللاعب: ${isXNext ? "X" : "O"}`;
   }
 
   return (
-    <div className="mx-auto w-full max-w-sm rounded-2xl border-2 border-gold bg-card p-5 text-center shadow-gold">
+    <div className="mx-auto w-full max-w-sm rounded-lg border border-border bg-card p-4 text-center shadow-card sm:p-5">
+      <div className="mb-4 grid grid-cols-2 gap-2" role="group" aria-label="اختيار طريقة اللعب">
+        <Button
+          type="button"
+          variant={gameMode === "robot" ? "default" : "outline"}
+          className={gameMode === "robot" ? "bg-gradient-gold font-black text-gold-foreground" : "font-bold"}
+          onClick={() => resetBoard("robot")}
+          aria-pressed={gameMode === "robot"}
+        >
+          <Cpu className="h-4 w-4" /> ضد الروبوت
+        </Button>
+        <Button
+          type="button"
+          variant={gameMode === "friend" ? "default" : "outline"}
+          className={gameMode === "friend" ? "bg-gradient-gold font-black text-gold-foreground" : "font-bold"}
+          onClick={() => resetBoard("friend")}
+          aria-pressed={gameMode === "friend"}
+        >
+          <User className="h-4 w-4" /> مع صديق
+        </Button>
+      </div>
+
+      {gameMode === "robot" && (
+        <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-gold/50 bg-gold/10 px-3 py-1.5 text-xs font-black text-gold">
+          <Cpu className="h-4 w-4" /> HARD — أعلى مستوى
+        </div>
+      )}
+
       <div className="mb-3 flex items-center justify-between text-xs font-black">
         <span className="text-gold">X: {scores.X}</span>
         <span className="text-muted-foreground">تعادل: {scores.draw}</span>
-        <span className="text-gold">O: {scores.O}</span>
+        <span className="text-gold">{gameMode === "robot" ? "الروبوت" : "O"}: {scores.O}</span>
       </div>
 
       <p
-        className={`mb-4 text-lg font-black ${
+        aria-live="polite"
+        className={`mb-4 min-h-7 text-base font-black ${
           winner ? "text-gold animate-pulse" : isDraw ? "text-muted-foreground" : "text-foreground"
         }`}
       >
@@ -217,29 +326,33 @@ function TicTacToe() {
         {board.map((cell, i) => {
           const isWinningCell = winLine.includes(i);
           return (
-            <button
+            <Button
               key={i}
+              type="button"
+              variant="outline"
               onClick={() => handleClick(i)}
-              disabled={Boolean(cell) || Boolean(winner)}
-              className={`flex aspect-square items-center justify-center rounded-xl border-2 text-3xl font-black transition-transform hover:scale-[1.03] ${
+              disabled={Boolean(cell) || Boolean(winner) || isDraw || isRobotThinking}
+              aria-label={`الخانة ${i + 1}${cell ? `، ${cell}` : "، فارغة"}`}
+              className={`h-auto aspect-square w-full rounded-md p-0 text-3xl font-black transition-transform hover:scale-[1.03] ${
                 isWinningCell
                   ? "border-gold bg-gold/20 text-gold"
                   : "border-border bg-background/40 text-foreground"
               } ${cell ? "cursor-default" : "cursor-pointer"}`}
             >
               {cell}
-            </button>
+            </Button>
           );
         })}
       </div>
 
-      <button
-        onClick={resetBoard}
-        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-gold px-5 py-2.5 text-sm font-black text-gold-foreground shadow-gold transition-transform hover:scale-[1.03]"
+      <Button
+        type="button"
+        onClick={() => resetBoard()}
+        className="mt-5 bg-gradient-gold font-black text-gold-foreground shadow-gold"
       >
         <RotateCcw className="h-4 w-4" />
         جولة جديدة
-      </button>
+      </Button>
     </div>
   );
 }
@@ -253,16 +366,17 @@ function TicTacToeSection() {
         <Gamepad2 className="mx-auto h-10 w-10 text-gold" />
         <h2 className="mt-3 text-2xl font-black text-gradient-gold sm:text-3xl">لعبة X و O</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          العب مع صاحبك على نفس الجهاز — أول واحد يعمل 3 في خط يكسب الجولة
+          واجه روبوت XO بأقصى مستوى — يلعب بأفضل حركة ممكنة، أو تحدّى صديقك على نفس الجهاز
         </p>
 
         {!gameStarted ? (
-          <button
+          <Button
+            type="button"
             onClick={() => setGameStarted(true)}
-            className="mx-auto mt-6 flex items-center gap-2 rounded-2xl bg-gradient-gold px-8 py-4 text-base font-black text-gold-foreground shadow-gold transition-transform hover:scale-[1.03]"
+            className="mx-auto mt-6 h-auto bg-gradient-gold px-8 py-4 text-base font-black text-gold-foreground shadow-gold"
           >
-            <Play className="h-5 w-5" /> ابدأ اللعب
-          </button>
+            <Play className="h-5 w-5" /> تحدّى الروبوت
+          </Button>
         ) : (
           <div className="mt-6">
             <TicTacToe />

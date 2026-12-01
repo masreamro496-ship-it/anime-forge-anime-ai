@@ -33,8 +33,9 @@ export async function syncRank(userId: string, token: string, email: string | nu
     user_id: userId,
     email,
     is_pro: (c?.is_pro ?? false) || oldPro || isOwner,
-    is_admin: (c?.is_admin ?? false) || oldAdmin || isOwner,
-    is_moderator: (c?.is_moderator ?? false) || oldMod || isOwner,
+    // Staff access follows the verified role table; cached flags cannot survive demotion.
+    is_admin: oldAdmin || isOwner,
+    is_moderator: oldMod || isOwner,
     pro_expires_at: c?.pro_expires_at ?? null,
     updated_at: new Date().toISOString(),
   };

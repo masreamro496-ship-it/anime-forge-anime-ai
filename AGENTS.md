@@ -1,3 +1,5 @@
 # Project rules
 - Preserve legacy authentication while verifying its tokens server-side for Lovable Cloud wallet operations; never trust a browser-supplied user ID.
 - Tool pricing dialogs display prices independently of wallet availability; paid and trial actions require a successful server status check.
+- Keep shared AI-history and upload-purpose validation in `src/lib/security-input.ts` so every server boundary applies the same filters.
+- Run paid design and AI-generation ledger changes through verified server identities and service-only transactions to prevent client-forged purchases or credits.

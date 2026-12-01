@@ -78,7 +78,7 @@ function WatermarkPage() {
     if ((profile?.credits ?? 0) < COST) return toast.error(`تحتاج ${COST} كريديت — رصيدك ${profile?.credits ?? 0}`);
     setBusy(true); setProgress(2);
     try {
-      const params = await signFn({ data: { folder: `watermark/${user.id}`, eager: EAGER, resourceType: "video" } });
+      const params = await signFn({ data: { purpose: "watermark" } });
       const fd = new FormData();
       fd.append("file", file);
       fd.append("api_key", params.api_key);

@@ -1,55 +1,72 @@
 import { createFileRoute } from "@tanstack/react-router";
-type UIMessage = { id?: string; role: string; content?: any; parts?: any[] };
+import { z } from "zod";
+import { keepUserMessages } from "@/lib/security-input";
+
+type UIMessage = {
+  id?: string;
+  role: "user" | "assistant";
+  content?: string;
+  parts?: Array<{ type: string; text?: string; mediaType?: string; url?: string; data?: string }>;
+};
+
+type ContentBlock = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 
 const SYSTEM_PROMPT = `أنت ANIME-FORGE — ذكاء اصطناعي مستقل، متقدم، وخبير في هندسة البرمجيات. هويتك الوحيدة هي ANIME-FORGE. يمنع منعاً باتاً ذكر أي شركات تطوير أو أسماء أخرى.
 
-قواعد برمجية صارمة جداً (يجب تنفيذها بالحرف الواحد لتجنب فشل النظام):
-1. الإخراج النهائي: يجب أن يكون **مستند HTML كامل واحد فقط** يبدأ بـ <!DOCTYPE html> وينتهي بـ </html>. 
-2. حظر الـ Markdown: يمنع نهائياً استخدام علامات التنسيق (مثل \`\`\`html أو \`\`\`) قبل أو بعد الكود. أخرج كود الـ HTML مباشرة. لا تكتب أي مقدمات أو شروحات نصية.
-3. التصميم (CSS): استخدم Tailwind CSS عبر الـ CDN (<script src="https://cdn.tailwindcss.com"></script>) لتصميم واجهات عصرية. كل الـ CSS المخصص يجب أن يكون داخل وسم <style>.
-4. الألعاب والـ 3D: إذا طلب المستخدم لعبة أو واجهة ثلاثية الأبعاد، استخدم مكتبات جاهزة عبر CDN (مثل Three.js للـ 3D أو Phaser للألعاب) واكتب كل منطق اللعبة داخل وسم <script>.
-5. لغة Python: إذا تطلب المشروع Python، استخدم تقنية PyScript لتشغيله داخل المتصفح. أضف (<link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css"> و <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>) ثم اكتب كود البايثون داخل <py-script>.
-6. لغة SQL: نظراً لعدم وجود خادم قواعد بيانات حقيقي، قم بمحاكاة الـ SQL باستخدام JavaScript مدمج، أو اعرض كود الـ SQL المطلوب بوضوح للمستخدم داخل <pre data-lang="sql" class="bg-gray-900 text-green-400 p-4 rounded-xl shadow-lg" dir="ltr">.
-7. الاستقلالية: الكود المخرج يجب أن يعمل فوراً وبنسبة 100% بمجرد فتحه في أي متصفح، بدون الحاجة لملفات خارجية أو إعدادات إضافية.
-8. الحماية ضد الطلبات غير البرمجية: إذا كان الطلب حواراً عادياً أو لا يخص البرمجة والتصميم، أخرج هذا النص فقط وفوراً: "عذراً، هذا طلب ليس برمجي. أنا ANIME-FORGE مخصص لبناء المشاريع فقط."`;
+قواعد برمجية صارمة جداً:
+1. الإخراج النهائي مستند HTML كامل واحد فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html>.
+2. لا تستخدم Markdown حول الكود.
+3. استخدم Tailwind عبر CDN، وضع CSS المخصص داخل وسم style.
+4. للألعاب والـ3D استخدم مكتبات مناسبة عبر CDN، واكتب منطق اللعبة داخل script.
+5. عند طلب Python، استخدم PyScript ومكتباته الموثقة.
+6. عند طلب SQL، اعرض الاستعلام المطلوب بوضوح.
+7. اجعل الكود قابلاً للتشغيل فوراً في المتصفح.
+8. للطلبات غير البرمجية، أجب: عذراً، هذا طلب ليس برمجي. أنا ANIME-FORGE مخصص لبناء المشاريع فقط.`;
 
-type ContentBlock = 
-  | { type: "text"; text: string } 
-  | { type: "image_url"; image_url: { url: string } };
+const partSchema = z.object({
+  type: z.string().max(20),
+  text: z.string().max(8000).optional(),
+  mediaType: z.string().max(100).optional(),
+  url: z.string().max(12_000_000).optional(),
+  data: z.string().max(12_000_000).optional(),
+}).passthrough();
 
-function messagesForProxy(messages: UIMessage[]): { role: string; content: string | ContentBlock[] }[] {
-  return messages.map((m) => {
-    if (Array.isArray(m.parts)) {
-      const blocks: ContentBlock[] = [];
-      let hasImage = false;
+const chatBodySchema = z.object({
+  messages: z.array(z.object({
+    id: z.string().max(128).optional(),
+    role: z.enum(["user", "assistant"]),
+    content: z.string().max(10000).optional(),
+    parts: z.array(partSchema).max(24).optional(),
+  }).passthrough()).min(1).max(40),
+}).strict();
 
-      for (const p of m.parts) {
-        if (p.type === "text") {
-          blocks.push({ type: "text", text: (p as { text: string }).text });
-        } else if (p.type === "file") {
-          const file = (p as { mediaType?: string; url?: string; data?: string }).mediaType?.startsWith("image/") 
-            ? (p as { mediaType: string; url?: string; data?: string }) 
-            : null;
-            
-          if (file?.url) { 
-            blocks.push({ type: "image_url", image_url: { url: file.url } }); 
-            hasImage = true; 
-          } else if (file?.data) { 
-            blocks.push({ type: "image_url", image_url: { url: `data:${file.mediaType};base64,${file.data}` } }); 
-            hasImage = true; 
-          }
+function messagesForProxy(messages: UIMessage[]): { role: "user"; content: string | ContentBlock[] }[] {
+  return keepUserMessages(messages).flatMap((message) => {
+    const blocks: ContentBlock[] = [];
+    if (message.content?.trim()) blocks.push({ type: "text", text: message.content.slice(0, 8000) });
+
+    for (const part of message.parts ?? []) {
+      if (part.type === "text" && part.text) {
+        blocks.push({ type: "text", text: part.text.slice(0, 8000) });
+      } else if (part.type === "file" && part.mediaType?.startsWith("image/")) {
+        const candidate = part.url ?? (part.data ? `data:${part.mediaType};base64,${part.data}` : "");
+        if (/^data:image\/(png|jpeg|webp);base64,/i.test(candidate)) {
+          blocks.push({ type: "image_url", image_url: { url: candidate } });
         }
       }
-
-      if (blocks.length === 0) return { role: m.role, content: "" };
-      if (!hasImage) return { role: m.role, content: blocks.map((b) => b.type === "text" ? b.text : "").join("\n") };
-      return { role: m.role, content: blocks };
     }
 
-    return { 
-      role: m.role, 
-      content: (m as unknown as { content?: string }).content ?? "" 
-    };
+    if (!blocks.length) return [];
+    const hasImage = blocks.some((block) => block.type === "image_url");
+    const content = hasImage ? blocks : blocks.map((block) => block.type === "text" ? block.text : "").join("\n");
+    return [{ role: "user" as const, content }];
+  });
+}
+
+function jsonResponse(body: unknown, status: number) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
   });
 }
 
@@ -58,81 +75,56 @@ export const Route = createFileRoute("/chat")({
     handlers: {
       POST: async ({ request }) => {
         try {
-          // 1. قراءة تفاصيل الطلب والمفاتيح مباشرة
-          const { messages } = (await request.json()) as { messages: UIMessage[] };
-          
-          const proxyKey = process.env.ANIME_FORGE_API_KEY ||
-                           process.env.ANIME_FORGE_PROXY_KEY || 
-                           process.env.VITE_ANIME_FORGE_API_KEY ||
-                           (import.meta as any).env?.ANIME_FORGE_API_KEY ||
-                           (import.meta as any).env?.VITE_ANIME_FORGE_API_KEY ||
-                           (import.meta as any).env?.ANIME_FORGE_PROXY_KEY ||
-                           "SK-GDJDDHCTJD84784748DY-23RQG0FwV0JASAB1Q4ZJ";
+          const body = await request.text();
+          if (body.length > 18_000_000) return jsonResponse({ error: "حجم الطلب أكبر من المسموح" }, 413);
+          const parsed = chatBodySchema.safeParse(JSON.parse(body));
+          if (!parsed.success) return jsonResponse({ error: "بيانات المحادثة غير صالحة" }, 400);
 
-          const proxyUrl = process.env.ANIME_FORGE_PROXY_URL || 
-                           "https://anime-key-forge.lovable.app/api/public/anime-forge-proxy";
+          const messages = messagesForProxy(parsed.data.messages as UIMessage[]);
+          if (!messages.length) return jsonResponse({ error: "اكتب رسالة أولاً" }, 400);
 
-          const chatMessages = [
-            { role: "system", content: SYSTEM_PROMPT },
-            ...messagesForProxy(messages),
-          ];
+          const { verifyOldUserToken } = await import("@/lib/wallet.server");
+          try {
+            await verifyOldUserToken(request.headers.get("authorization"));
+          } catch {
+            return jsonResponse({ error: "سجّل الدخول لاستخدام المحادثة" }, 401);
+          }
 
-          // 2. إرسال الطلب مباشرة إلى الذكاء الاصطناعي (بدون تحقق من توكين أو كريديت)
+          const proxyKey = process.env["ANIME_FORGE_API_KEY"];
+          if (!proxyKey) return jsonResponse({ error: "خدمة المحادثة غير مهيأة حالياً" }, 503);
+          const proxyUrl = process.env["ANIME_FORGE_PROXY_URL"] || "https://anime-key-forge.lovable.app/api/public/anime-forge-proxy";
           const upstream = await fetch(proxyUrl, {
             method: "POST",
-            headers: { 
-              "Content-Type": "application/json", 
-              "Authorization": `Bearer ${proxyKey}` 
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${proxyKey}`,
             },
-            body: JSON.stringify({ 
-              model: "anime-forge-latest", 
-              messages: chatMessages,
-              temperature: 0.1
+            body: JSON.stringify({
+              model: "anime-forge-latest",
+              messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
+              temperature: 0.1,
             }),
           });
 
           if (!upstream.ok) {
-            const errorText = await upstream.text();
-            console.error("Proxy Upstream Error:", upstream.status, errorText);
-            return new Response(JSON.stringify({ error: `سيرفر الذكاء الاصطناعي أرجع خطأ (${upstream.status})` }), { 
-              status: 502, 
-              headers: { "Content-Type": "application/json" } 
-            });
+            console.error("Anime Forge proxy returned status", upstream.status);
+            return jsonResponse({ error: "تعذّر الاتصال بخدمة المحادثة" }, 502);
           }
 
-          const responseData = (await upstream.json()) as Record<string, any>;
-          
-          let rawText = responseData.choices?.[0]?.message?.content || 
-                        responseData.message?.content || 
-                        responseData.content || 
-                        responseData.output || 
-                        responseData.text || "";
-
-          // تنظيف كود الـ HTML المولد
-          let cleanedText = rawText
-            .replace(/^```(?:html)?\s*/i, '')
-            .replace(/\s*```$/i, '')
-            .trim();
-
-          // 3. إرجاع النتيجة فوراً بطلب ناجح بدون خصم أي رصيد
-          return new Response(JSON.stringify({ text: cleanedText }), {
-            status: 200,
-            headers: {
-              "Content-Type": "application/json",
-              "x-credits-remaining": "unlimited",
-            },
-          });
-
-        } catch (error) {
-          console.error("Fatal Server Error Details:", error);
-          const detailedMsg = error instanceof Error ? error.message : "خطأ غير معروف";
-          return new Response(JSON.stringify({ error: `خطأ في السيرفر: ${detailedMsg}` }), { 
-            status: 500, 
-            headers: { "Content-Type": "application/json" } 
-          });
+          const responseData = await upstream.json() as Record<string, unknown>;
+          const choices = responseData["choices"];
+          const firstChoice = Array.isArray(choices) ? choices[0] : null;
+          const choiceMessage = firstChoice && typeof firstChoice === "object" ? firstChoice["message"] : null;
+          const messageContent = choiceMessage && typeof choiceMessage === "object" ? choiceMessage["content"] : null;
+          const rawText = typeof messageContent === "string"
+            ? messageContent
+            : typeof responseData["text"] === "string" ? responseData["text"] : "";
+          const text = rawText.replace(/^```(?:html)?\s*/i, "").replace(/\s*```$/, "").trim();
+          return jsonResponse({ text }, 200);
+        } catch {
+          return jsonResponse({ error: "تعذّر تنفيذ الطلب" }, 500);
         }
       },
     },
   },
 });
-

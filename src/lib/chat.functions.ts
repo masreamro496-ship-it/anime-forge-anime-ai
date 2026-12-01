@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
+import { keepUserMessages } from "./security-input";
 
 // إعداد الاتصال المباشر بقاعدة البيانات المستقلة
 const SUPABASE_URL = "https://ximllvsgpfeqmhharjin.supabase.co";
@@ -21,24 +22,19 @@ const sendChatSchema = z.object({
     )
     .max(40)
     .default([]),
-});
+}).strict();
 
 export const sendChatMessage = createServerFn({ method: "POST" })
   .inputValidator((input) => sendChatSchema.parse(input))
   .handler(async ({ data }) => {
-    const request = getRequest();
-    // استخراج توكن المصادقة من الطلب إن وجد لربط المستخدم بقاعدته
-    const authHeader = request.headers.get("authorization");
+    const { requireOldUser } = await import("./wallet.server");
+    const { userId, token } = await requireOldUser();
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
       global: {
-        headers: authHeader ? { authorization: authHeader } : {},
+        headers: { authorization: `Bearer ${token}` },
       },
       auth: { persistSession: false },
     });
-
-    // جلب معرف المستخدم الحالي (إذا كان مسجلاً للدخول)
-    const { data: { user } } = await supabase.auth.getUser();
-    const userId = user?.id;
 
     // Word-count gate (Arabic + Latin friendly)
     const words = data.message.trim().split(/\s+/).filter(Boolean);
@@ -113,7 +109,7 @@ export const sendChatMessage = createServerFn({ method: "POST" })
               content:
                 "You are the Ultimate Coding Architect. Reply in the user's language (Arabic if they write Arabic). For non-code images, reply exactly: 'هذه صورة ليست برمجية'. Be precise, complete, and wrap risky code in try/catch.",
             },
-            ...data.history.map((m) => ({ role: m.role, content: m.content })),
+            ...keepUserMessages(data.history),
             { role: "user", content: data.imageDataUrl ? userContent : data.message },
           ],
           max_tokens: 4096,

@@ -1,8 +1,10 @@
 // src/routes/graphic-design.market.$listingId.tsx
 import { createFileRoute, useParams, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { purchaseDesignWithCredits } from "@/lib/design-purchase.functions";
 import { ArrowRight, DollarSign, Download, Wand2, Smartphone, Loader2, CheckCircle2, Clock } from "lucide-react";
 
 export const Route = createFileRoute("/graphic-design/market/$listingId")({
@@ -26,6 +28,7 @@ const USD_TO_EGP = 50;
 function ListingDetailPage() {
   const { listingId } = useParams({ from: "/graphic-design/market/$listingId" });
   const { user } = useAuth();
+  const purchaseWithCredits = useServerFn(purchaseDesignWithCredits);
   const navigate = useNavigate();
 
   const [listing, setListing] = useState<Listing | null>(null);
@@ -71,76 +74,36 @@ function ListingDetailPage() {
 
   const isFree = listing.price_usd === 0;
   const priceEgp = Math.round(listing.price_usd * USD_TO_EGP);
+  const currentListing = listing;
 
-  // شراء بالكريدت (بيفترض عمود profiles.credits — عدّل حسب نظامك)
-  async function buyWithCredits() {
+  async function completeCreditPurchase() {
     if (!user) return navigate({ to: "/login" });
     setProcessing(true);
     try {
-      const { data: profile } = await supabase.from("profiles").select("credits").eq("id", user.id).single();
-      const priceCredits = Math.round(listing!.price_usd * 20); // معدّل تحويل تقريبي: 1$ = 20 كريدت — عدّله حسب نظامك
-      if (!profile || profile.credits < priceCredits) {
-        alert("رصيدك من الكريدت مش كافي");
-        setProcessing(false);
-        return;
-      }
-
-      const { data: newPurchase, error } = await supabase
-        .from("gd_purchases")
-        .insert({
-          listing_id: listing!.id,
-          buyer_id: user.id,
-          seller_id: listing!.owner_id,
-          price_usd: listing!.price_usd,
-          payment_method: "credit",
-          status: "completed",
-          completed_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await supabase.from("profiles").update({ credits: profile.credits - priceCredits }).eq("id", user.id);
-
-      if (listing!.listing_type === "template") {
-        await supabase.rpc("gd_copy_template_to_buyer", { p_purchase_id: newPurchase.id });
-      }
-
-      setPurchase(newPurchase);
+      const result = await purchaseWithCredits({ data: { listingId: currentListing.id } });
+      setPurchase({
+        id: result.purchaseId,
+        listing_id: currentListing.id,
+        buyer_id: user.id,
+        seller_id: currentListing.owner_id,
+        price_usd: currentListing.price_usd,
+        status: "completed",
+        copied_project_id: result.copiedProjectId,
+      });
       alert("تم الشراء بنجاح ✅");
     } catch (e) {
-      console.error(e);
-      alert("حصل خطأ أثناء الشراء");
+      alert((e as Error).message || "حصل خطأ أثناء الشراء");
     } finally {
       setProcessing(false);
     }
   }
 
-  // شراء مجاني
+  async function buyWithCredits() {
+    await completeCreditPurchase();
+  }
+
   async function claimFree() {
-    if (!user) return navigate({ to: "/login" });
-    setProcessing(true);
-    const { data: newPurchase, error } = await supabase
-      .from("gd_purchases")
-      .insert({
-        listing_id: listing!.id,
-        buyer_id: user.id,
-        seller_id: listing!.owner_id,
-        price_usd: 0,
-        payment_method: "credit",
-        status: "completed",
-        completed_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-    if (!error && newPurchase) {
-      if (listing!.listing_type === "template") {
-        await supabase.rpc("gd_copy_template_to_buyer", { p_purchase_id: newPurchase.id });
-      }
-      setPurchase(newPurchase);
-    }
-    setProcessing(false);
+    await completeCreditPurchase();
   }
 
   // بدء طلب دفع بفودافون كاش

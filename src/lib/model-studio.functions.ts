@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { keepUserMessages } from "./security-input";
 
 type ChatMsg = { role: "user" | "assistant" | "system"; content: string };
 
@@ -12,14 +14,24 @@ const COPILOT_SYSTEM = `أنت "كوبايلوت أنمي فورج" — مساع
 
 /** مساعد ذكي داخل استوديو النماذج */
 export const copilotChat = createServerFn({ method: "POST" })
-  .inputValidator((d: { messages: ChatMsg[]; context?: string }) => d)
+  .inputValidator((input) =>
+    z.object({
+      messages: z.array(z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().max(8000),
+      })).min(1).max(40),
+      context: z.string().max(4000).optional(),
+    }).strict().parse(input),
+  )
   .handler(async ({ data }) => {
+    const { requireOldUser } = await import("./wallet.server");
+    await requireOldUser();
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) throw new Error("خدمة الذكاء الاصطناعي غير مهيأة حالياً");
 
     const messages: ChatMsg[] = [
       { role: "system", content: COPILOT_SYSTEM + (data.context ? `\n\nإعدادات النموذج الحالية:\n${data.context}` : "") },
-      ...data.messages.slice(-14),
+      ...keepUserMessages(data.messages),
     ];
 
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -81,7 +93,7 @@ function buildNotebook(input: TrainInput) {
   return `# Anime Forge — LoRA fine-tuning job (auto-generated)
 import json, os, subprocess, urllib.request
 
-CONFIG = json.loads(r'''${cfg}''')
+CONFIG = json.loads(${JSON.stringify(cfg)})
 print("Anime Forge LoRA job:", CONFIG["model_name"])
 
 os.makedirs("/kaggle/working/dataset", exist_ok=True)
@@ -113,8 +125,27 @@ print("done")
 
 /** إطلاق مهمة تدريب LoRA على GPU الخاص بـ Kaggle */
 export const startLoraTraining = createServerFn({ method: "POST" })
-  .inputValidator((d: TrainInput) => d)
+  .inputValidator((input) => z.object({
+    modelName: z.string().trim().min(2).max(60),
+    baseModel: z.enum([
+      "stabilityai/stable-diffusion-xl-base-1.0",
+      "cagliostrolab/animagine-xl-3.1",
+      "Linaqruf/anything-v3.0",
+      "runwayml/stable-diffusion-v1-5",
+      "guoyww/animatediff-motion-adapter-v1-5-2",
+    ]),
+    domain: z.enum(["manga", "image", "video"]),
+    steps: z.number().int().min(100).max(3000),
+    learningRate: z.number().min(0.000001).max(0.01),
+    rank: z.number().int().min(1).max(64),
+    resolution: z.number().int().min(256).max(1024),
+    datasetUrls: z.array(z.string().url().refine((value) => new URL(value).protocol === "https:")).min(1).max(32),
+    triggerWord: z.string().trim().min(1).max(60),
+    systemPrompt: z.string().max(4000).optional(),
+  }).strict().parse(input))
   .handler(async ({ data }) => {
+    const { requireOldUser } = await import("./wallet.server");
+    await requireOldUser();
     const slug = process.env["KAGGLE_NOTEBOOK_SLUG"];
     const token = process.env["KAGGLE_API_TOKEN"];
     if (!slug || !token) {
@@ -165,9 +196,11 @@ export const startLoraTraining = createServerFn({ method: "POST" })
 
 /** متابعة حالة التدريب على Kaggle */
 export const getTrainingStatus = createServerFn({ method: "POST" })
-  .inputValidator((d: { slug?: string }) => d)
-  .handler(async ({ data }) => {
-    const slug = data.slug || process.env["KAGGLE_NOTEBOOK_SLUG"];
+  .inputValidator((input) => z.object({}).strict().parse(input))
+  .handler(async () => {
+    const { requireOldUser } = await import("./wallet.server");
+    await requireOldUser();
+    const slug = process.env["KAGGLE_NOTEBOOK_SLUG"];
     if (!slug) return { status: "unknown", message: "لا يوجد notebook مرتبط" };
     const [userName, kernelSlug] = slug.split("/");
     try {

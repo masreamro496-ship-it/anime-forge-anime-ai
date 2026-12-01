@@ -132,11 +132,7 @@ function NewProjectPage() {
     try {
       // 1) Get signed Cloudinary params (server signs with secret)
       const params = await signFn({
-        data: {
-          folder: `anime-forge/${user.id}`,
-          eager: EAGER_360,
-          resourceType: "video",
-        },
+        data: { purpose: "projectVideo" },
       });
       setProgress(5);
 

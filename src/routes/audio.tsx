@@ -108,7 +108,7 @@ function AdminUploadCard({ onUploaded, signFn, userId }: { onUploaded: () => voi
     if (!file) return toast.error("اختر ملفاً");
     setBusy(true); setProgress(2);
     try {
-      const params = await signFn({ data: { folder: `audio/${userId}`, resourceType: "video" } });
+      const params = await signFn({ data: { purpose: "adminAudio" } });
       const fd = new FormData();
       fd.append("file", file);
       fd.append("api_key", params.api_key);

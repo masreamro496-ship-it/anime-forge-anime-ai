@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
 
 type SubmitInput = {
   prompt: string;
@@ -21,37 +22,53 @@ const NOVITA_ENDPOINT = "https://api.novita.ai/v3/async/seedance-v1.5-pro-i2v";
 
 export const submitNovitaVideo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: SubmitInput) => {
-    if (!input || typeof input !== "object") throw new Error("invalid input");
-    if (!input.prompt || input.prompt.trim().length < 5) throw new Error("prompt too short");
-    if (input.prompt.length > 4000) throw new Error("prompt too long");
-    if (!input.startImagePath) throw new Error("startImagePath required");
-    if (!input.endImagePath) throw new Error("endImagePath required");
-    const d = Number(input.durationSeconds);
-    if (!Number.isFinite(d) || d < 1 || d > 15) throw new Error("invalid duration");
-    return {
-      prompt: input.prompt.trim(),
-      startImagePath: String(input.startImagePath),
-      endImagePath: String(input.endImagePath),
-      startImageBucket: input.startImageBucket || "gen-inputs",
-      endImageBucket: input.endImageBucket || "gen-inputs",
-      durationSeconds: Math.round(d),
-    };
-  })
+  .inputValidator((input) => z.object({
+    prompt: z.string().trim().min(5).max(4000),
+    startImagePath: z.string().min(1).max(500).refine((path) => !path.includes("..") && !path.startsWith("/")),
+    endImagePath: z.string().min(1).max(500).refine((path) => !path.includes("..") && !path.startsWith("/")),
+    startImageBucket: z.literal("gen-inputs").optional(),
+    endImageBucket: z.literal("gen-inputs").optional(),
+    durationSeconds: z.number().int().min(1).max(15),
+  }).strict().parse(input))
   .handler(async ({ data, context }): Promise<SubmitResult> => {
     const { supabase } = context;
-    const apiKey = process.env.NOVITA_API_KEY;
+    const apiKey = process.env["NOVITA_API_KEY"];
+    if (!apiKey) throw new Error("خدمة إنشاء الفيديو غير مهيأة حالياً");
 
-    // Best-effort: get a signed URL for the start image (Novita needs a public URL)
+    // RLS only signs files the authenticated user can read.
     let imageUrl: string | undefined;
     try {
       const { data: signed } = await supabase.storage
-        .from(data.startImageBucket)
+        .from(data.startImageBucket ?? "gen-inputs")
         .createSignedUrl(data.startImagePath, 60 * 60 * 24 * 2); // 48h
       imageUrl = signed?.signedUrl;
     } catch {
       imageUrl = undefined;
     }
+    if (!imageUrl) throw new Error("تعذّر الوصول إلى صورة البداية الخاصة بك");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    type NovitaRpcClient = {
+      rpc: (name: string, args: Record<string, string | number>) => Promise<{
+        data: unknown;
+        error: { message: string } | null;
+      }>;
+    };
+    const adminDb = supabaseAdmin as unknown as NovitaRpcClient;
+    const { data: reservedId, error: reserveError } = await adminDb.rpc("reserve_novita_video", {
+      _uid: context.userId,
+      _prompt: data.prompt,
+      _start_image: data.startImagePath,
+      _end_image: data.endImagePath,
+      _duration: data.durationSeconds,
+    });
+    if (reserveError) {
+      if (reserveError.message.includes("insufficient_credits")) {
+        throw new Error("تحتاج إلى 25 كريدت لبدء إنشاء الفيديو");
+      }
+      throw new Error("تعذّر حجز الكريدت لطلب الفيديو");
+    }
+    if (typeof reservedId !== "string") throw new Error("تعذّر إنشاء طلب الفيديو");
 
     // Map duration to Novita allowed values (5 or 10 commonly; clamp)
     const novitaDuration = data.durationSeconds <= 5 ? 5 : data.durationSeconds <= 8 ? 8 : 10;
@@ -60,15 +77,12 @@ export const submitNovitaVideo = createServerFn({ method: "POST" })
     let taskId: string | undefined;
     let adminNotes = "";
 
-    if (!apiKey) {
-      adminNotes = "NOVITA_API_KEY غير مُهيّأ على الخادم";
-    } else if (!imageUrl) {
-      adminNotes = "تعذّر إنشاء رابط موقّع لصورة البداية";
-    } else {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30_000);
+      let resp: Response;
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 30_000);
-        const resp = await fetch(NOVITA_ENDPOINT, {
+        resp = await fetch(NOVITA_ENDPOINT, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -90,46 +104,45 @@ export const submitNovitaVideo = createServerFn({ method: "POST" })
           }),
           signal: controller.signal,
         });
+      } finally {
         clearTimeout(timer);
-        const text = await resp.text();
-        if (!resp.ok) {
-          adminNotes = `Novita HTTP ${resp.status}: ${text.slice(0, 500)}`;
-        } else {
-          try {
-            const json = JSON.parse(text);
-            taskId = json?.task_id || json?.task?.task_id || json?.id;
-            if (taskId) {
-              status = "processing";
-            } else {
-              adminNotes = `Novita: response without task_id — ${text.slice(0, 300)}`;
-            }
-          } catch {
-            adminNotes = `Novita: invalid JSON — ${text.slice(0, 300)}`;
-          }
-        }
-      } catch (err) {
-        adminNotes = `Novita fetch error: ${(err as Error).message}`;
       }
+
+      if (!resp.ok) {
+        adminNotes = `Novita request failed (${resp.status})`;
+      } else {
+        try {
+          const json = await resp.json() as { task_id?: string; task?: { task_id?: string }; id?: string };
+          taskId = json.task_id ?? json.task?.task_id ?? json.id;
+          if (taskId) status = "processing";
+          else adminNotes = "Novita returned no task identifier";
+        } catch {
+          adminNotes = "Novita returned an unreadable response";
+        }
+      }
+    } catch {
+      adminNotes = "Novita request failed";
     }
 
-    const { data: rid, error } = await supabase.rpc("submit_novita_video", {
-      _prompt: data.prompt,
-      _start_image: data.startImagePath,
-      _end_image: data.endImagePath,
-      _duration: data.durationSeconds,
+    const { error: finalizeError } = await adminDb.rpc("finalize_novita_video", {
+      _uid: context.userId,
+      _request_id: reservedId,
       _provider_task_id: taskId ?? "",
       _status: status,
       _admin_notes: adminNotes || "",
-    } as never);
-    if (error) throw new Error(error.message);
+    });
+    if (finalizeError) {
+      console.error("Novita request finalization failed", finalizeError.message);
+      throw new Error("تم استلام الطلب لكن تعذّر تحديث حالته؛ تواصل مع الإدارة");
+    }
 
     return {
-      requestId: String(rid),
+      requestId: reservedId,
       status,
       taskId,
       message:
         status === "processing"
           ? "جار العمل — سيتم تجهيز الفيديو خلال دقائق"
-          : "جار العمل — تم استلام طلبك وسيراجعه الأدمن",
+          : "فشل الطلب وتم إرجاع الكريدت، حاول مرة أخرى",
     };
   });

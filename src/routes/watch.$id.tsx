@@ -63,7 +63,11 @@ function WatchPage() {
   const media = useQuery({
     queryKey: ["anime_media", id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("anime_media").select("*").eq("id", id).maybeSingle();
+      const { data, error } = await supabase
+        .from("anime_media")
+        .select("id,user_id,kind,title,description,thumbnail_path,duration_seconds,price_credits,purchases_count,author_name,author_is_pro,author_is_moderator")
+        .eq("id", id)
+        .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("المحتوى غير موجود");
       return data as unknown as MediaRow;
@@ -95,6 +99,7 @@ function WatchPage() {
   // روابط السيرفرات الخارجية (Embed) من قاعدة البيانات
   const servers = useQuery({
     queryKey: ["media_servers", id],
+    enabled: !!user && !!videoUrl.data,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("media_servers")

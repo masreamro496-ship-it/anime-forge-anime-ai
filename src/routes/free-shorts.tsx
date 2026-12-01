@@ -63,7 +63,7 @@ function FreeShortsPage() {
     if (!file) return toast.error("اختر ملف فيديو");
     setBusy(true); setProgress(2);
     try {
-      const params = await signFn({ data: { folder: `free-shorts/${user.id}`, eager: EAGER_240P, resourceType: "video" } });
+      const params = await signFn({ data: { purpose: "freeShort" } });
       const fd = new FormData();
       fd.append("file", file);
       fd.append("api_key", params.api_key);

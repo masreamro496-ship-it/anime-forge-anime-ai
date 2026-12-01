@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
 
 type Plan = "pro" | "coins_100" | "coins_500" | "coins_1000";
 
@@ -12,16 +14,14 @@ const PLANS: Record<Plan, { amount: number; name: string }> = {
 
 export const createFatoraCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { plan: Plan; origin: string }) => {
-    if (!PLANS[input.plan]) throw new Error("invalid plan");
-    return input;
-  })
+  .inputValidator((input) => z.object({ plan: z.enum(["pro", "coins_100", "coins_500", "coins_1000"]) }).strict().parse(input))
   .handler(async ({ data, context }) => {
     const apiKey = process.env.FATORA_API_KEY;
     if (!apiKey) throw new Error("FATORA_API_KEY not configured");
 
     const plan = PLANS[data.plan];
     const orderId = `${data.plan}_${context.userId}_${Date.now()}`;
+    const origin = new URL(getRequest().url).origin;
 
     const res = await fetch("https://api.fatora.io/v1/payments/checkout", {
       method: "POST",
@@ -38,8 +38,8 @@ export const createFatoraCheckout = createServerFn({ method: "POST" })
           email: context.claims?.email ?? "customer@example.com",
         },
         language: "ar",
-        success_url: `${data.origin}/api/public/fatora/success?order=${orderId}`,
-        failure_url: `${data.origin}/dashboard?payment=failed`,
+        success_url: `${origin}/api/public/fatora/success?order=${orderId}`,
+        failure_url: `${origin}/dashboard?payment=failed`,
         note: plan.name,
       }),
     });

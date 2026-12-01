@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { keepUserMessages } from "./security-input";
 
 type Msg = { role: "user" | "assistant" | "system"; content: string };
 
@@ -10,8 +12,17 @@ const SYSTEM = `أنت "مساعد الروبوت" في موقع أنمي فور
 اكتب ردود قصيرة وعملية.`;
 
 export const robotAssistant = createServerFn({ method: "POST" })
-  .inputValidator((d: { messages: Msg[]; state?: string; lang?: string }) => d)
+  .inputValidator((input) => z.object({
+    messages: z.array(z.object({
+      role: z.enum(["user", "assistant"]),
+      content: z.string().max(4000),
+    })).min(1).max(40),
+    state: z.string().max(3000).optional(),
+    lang: z.string().max(40).optional(),
+  }).strict().parse(input))
   .handler(async ({ data }) => {
+    const { requireOldUser } = await import("./wallet.server");
+    await requireOldUser();
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) throw new Error("خدمة الذكاء الاصطناعي غير مهيأة حالياً");
 
@@ -23,7 +34,7 @@ export const robotAssistant = createServerFn({ method: "POST" })
           (data.state ? `\n\nحالة الروبوت الحالية:\n${data.state}` : "") +
           (data.lang ? `\n\nلغة واجهة المستخدم: ${data.lang}` : ""),
       },
-      ...data.messages.slice(-14),
+      ...keepUserMessages(data.messages),
     ];
 
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {

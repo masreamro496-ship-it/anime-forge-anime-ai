@@ -14,15 +14,20 @@ function keyedFetch(key: string) {
   };
 }
 
-/** Verifies the old-database session token and returns the user id + token. */
-export async function requireOldUser() {
-  const auth = getRequestHeader("authorization") ?? "";
-  const token = auth.replace(/^Bearer\s+/i, "");
+/** Verifies an old-database session token and returns its trusted identity. */
+export async function verifyOldUserToken(auth: string | null | undefined) {
+  const authorization = auth ?? "";
+  const token = authorization.replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("not_authenticated");
   const old = createClient(OLD_URL, OLD_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await old.auth.getUser(token);
   if (error || !data.user) throw new Error("not_authenticated");
   return { userId: data.user.id, token, email: data.user.email ?? null };
+}
+
+/** Verifies the request's old-database session and returns its trusted identity. */
+export async function requireOldUser() {
+  return verifyOldUserToken(getRequestHeader("authorization"));
 }
 
 /** Reads the user's credits from the old database once, to seed the new wallet. */

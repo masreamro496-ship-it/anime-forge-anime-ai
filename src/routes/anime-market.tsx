@@ -278,12 +278,12 @@ function UploadForm({ onDone }: { onDone: () => void }) {
     try {
       // upload video
       setProgress(2);
-      const vs = await signFn({ data: { folder: "anime_media/videos", eager: VIDEO_EAGER_480, resourceType: "video" } });
+      const vs = await signFn({ data: { purpose: "animeMediaVideo" } });
       const vres = await uploadToCloudinary(video, vs, setProgress);
       // upload thumbnail (optional)
       let thumbUrl: string | undefined;
       if (thumb) {
-        const ts = await signFn({ data: { folder: "anime_media/thumbs", eager: IMAGE_EAGER, resourceType: "image" } });
+        const ts = await signFn({ data: { purpose: "animeMediaThumbnail" } });
         const tres = await uploadToCloudinary(thumb, ts, () => { /* noop */ });
         thumbUrl = tres.secure_url;
       }

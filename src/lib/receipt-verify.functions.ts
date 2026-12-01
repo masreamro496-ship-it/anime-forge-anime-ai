@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
 export type ReceiptVerdict = {
   contains_number: boolean;
@@ -23,11 +24,14 @@ const PROMPT = `أنت مدقق إيصالات فودافون كاش لموقع 
 - reason = سبب مختصر بالعربية.`;
 
 export const verifyReceipt = createServerFn({ method: "POST" })
-  .inputValidator((d: { imageDataUrl: string }) => d)
+  .inputValidator((input) => z.object({
+    imageDataUrl: z.string().max(12_000_000).regex(/^data:image\/(png|jpeg|webp);base64,/i),
+  }).strict().parse(input))
   .handler(async ({ data }) => {
+    const { requireOldUser } = await import("./wallet.server");
+    await requireOldUser();
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) throw new Error("خدمة الفحص الذكي غير مهيأة حالياً");
-    if (!data.imageDataUrl?.startsWith("data:image/")) throw new Error("صورة الإيصال غير صالحة");
 
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

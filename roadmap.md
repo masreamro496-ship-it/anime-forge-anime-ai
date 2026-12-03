@@ -10,3 +10,8 @@
 - [x] Resume Lovable Cloud at the user's request.
 - [x] Keep prices visible and distinguish loading, sign-in, and connection errors.
 - [ ] Verify tool access and wallet status; blocked while Lovable Cloud is paused.
+
+# Anime publishing and watermark service
+- [ ] Fix admin-only episode publishing and make published episodes publicly readable.
+- [ ] Reopen watermark processing, add selectable video filters, and save private jobs with Lovable Cloud credits.
+- [ ] Verify the publish and processing flows, then confirm the current build has no errors.

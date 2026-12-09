@@ -24,6 +24,7 @@ import {
   Gamepad2,
   RotateCcw,
   Moon,
+  Crown,
 } from "lucide-react";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { GlobalLanguageSelector } from "@/components/LanguageSwitcher";
@@ -887,6 +888,22 @@ function Landing() {
                 </Link>
               </div>
             )}
+          </div>
+
+          {/* 👑 اشتراكات وباقات كريديت — صفحة جديدة */}
+          <div className="md:col-span-2">
+            <Link
+              to="/subscriptions"
+              className="group relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-2xl border-2 border-gold bg-gradient-to-br from-gold/30 via-gold/10 to-transparent px-5 py-4 text-base font-black shadow-gold transition-transform hover:scale-[1.01]"
+            >
+              <span className="absolute left-3 top-2 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-black text-white animate-pulse">
+                جديد
+              </span>
+              <span className="flex items-center gap-2 text-gradient-gold">
+                <Crown className="h-6 w-6 text-gold" /> اشتراكات وباقات كريديت
+              </span>
+              <ChevronDown className="h-5 w-5 -rotate-90 text-gold" />
+            </Link>
           </div>
 
           {/* دعم المنصة والتبرع */}

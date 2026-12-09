@@ -141,6 +141,7 @@ function SubscriptionsPage() {
 
       const { error: insertError } = await db.from(REQUESTS_TABLE).insert({
         user_id: user.id,
+        user_email: user.email ?? null,
         credits,
         amount_egp: amount,
         method,
@@ -162,8 +163,10 @@ function SubscriptionsPage() {
       setSubmitted({ credits, amount });
       setTransactionNumber("");
       setProofFile(null);
-    } catch {
-      setError("حصلت مشكلة وإحنا بنبعت الطلب. جرّب تاني بعد شوية.");
+    } catch (err) {
+      console.error("credit purchase request failed:", err);
+      const detail = (err as { message?: string } | null)?.message;
+      setError(`حصلت مشكلة وإحنا بنبعت الطلب. جرّب تاني بعد شوية.${detail ? ` (${detail})` : ""}`);
     } finally {
       setSubmitting(false);
     }

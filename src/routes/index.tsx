@@ -543,6 +543,64 @@ function TicTacToeSection() {
   );
 }
 
+/* =========================================================
+   🔔 تنبيه الأدمن — يظهر لحساب الأدمن بس لما يبقى فيه طلبات كريديت جديدة
+   (الأمان الحقيقي في سياسات الداتابيز، ده مجرد إظهار للزر)
+   ========================================================= */
+
+const ADMIN_EMAIL = "khalidassdapdop@gmail.com";
+
+function AdminCreditRequestsAlert() {
+  const { user } = useAuth();
+  const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
+  const [pending, setPending] = useState(0);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = supabase as any;
+    let active = true;
+
+    const refresh = async () => {
+      const { count } = await db
+        .from("credit_purchase_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending");
+      if (active) setPending(count ?? 0);
+    };
+
+    refresh();
+    const channel = supabase
+      .channel("admin-credit-requests-count")
+      .on("postgres_changes", { event: "*", schema: "public", table: "credit_purchase_requests" }, refresh)
+      .subscribe();
+    const timer = window.setInterval(refresh, 30000);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [isAdmin]);
+
+  if (!isAdmin) return null;
+
+  return (
+    <div className="container mx-auto px-4 pt-3">
+      <Link
+        to="/admin-credit-requests"
+        className={`flex items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3 text-sm font-black transition-transform hover:scale-[1.01] ${
+          pending > 0
+            ? "border-red-500 bg-red-500/15 text-red-400 animate-pulse"
+            : "border-border bg-card text-muted-foreground"
+        }`}
+      >
+        🔔 {pending > 0 ? `عندك ${pending} طلب كريديت جديد — افتح الطلبات` : "طلبات شراء الكريديت"}
+      </Link>
+    </div>
+  );
+}
+
 function Landing() {
   const { user } = useAuth();
   const [showMore, setShowMore] = useState(false);
@@ -588,6 +646,9 @@ function Landing() {
 
       {/* 🟢 نشيطين حاليًا — أول حاجة فوق المشاريع (زوار حقيقيين) */}
       <LiveVisitorsBadge />
+
+      {/* 🔔 تنبيه طلبات الكريديت — للأدمن بس */}
+      <AdminCreditRequestsAlert />
 
       {/* 🔥 هيرو رئيسي: سجّل دخولك / إنشاء مشروع أنمي — أول حاجة يشوفها الزائر */}
       <section className="container mx-auto px-4 pt-8">

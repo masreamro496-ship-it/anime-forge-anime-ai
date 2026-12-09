@@ -23,6 +23,7 @@ import {
   Cpu,
   Gamepad2,
   RotateCcw,
+  Moon,
 } from "lucide-react";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { GlobalLanguageSelector } from "@/components/LanguageSwitcher";
@@ -30,6 +31,7 @@ import gameComingSoon from "@/assets/world-cup-game.jpg";
 import { PaidFeatureGate } from "@/components/PaidFeatureGate";
 import MascotScene from "@/components/MascotScene";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -133,6 +135,159 @@ export const Route = createFileRoute("/")({
   }),
   component: Landing,
 });
+
+/* =========================================================
+   نشيطين حاليًا — عدد الزوار الحقيقيين المتصلين دلوقتي
+   بيستخدم Supabase Realtime Presence: كل زائر بيتسجّل بمعرّف ثابت
+   في المتصفح (نفس الشخص بأكتر من تبويب = يتحسب مرة واحدة)،
+   ولما يقفل الموقع بيتشال تلقائياً. مفيش أرقام وهمية.
+   ========================================================= */
+
+function useLiveVisitors() {
+  const [count, setCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let visitorId = "";
+    try {
+      visitorId = localStorage.getItem("af_visitor_id") || "";
+      if (!visitorId) {
+        visitorId =
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : Math.random().toString(36).slice(2) + Date.now().toString(36);
+        localStorage.setItem("af_visitor_id", visitorId);
+      }
+    } catch {
+      visitorId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+
+    const channel = supabase.channel("site-live-visitors", {
+      config: { presence: { key: visitorId } },
+    });
+
+    channel
+      .on("presence", { event: "sync" }, () => {
+        setCount(Object.keys(channel.presenceState()).length);
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({ joined_at: Date.now() });
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  return count;
+}
+
+function LiveVisitorsBadge() {
+  const count = useLiveVisitors();
+
+  return (
+    <div className="container mx-auto px-4 pt-4">
+      <div className="flex justify-center">
+        <div
+          className="inline-flex items-center gap-2 rounded-full border border-emerald-500/50 bg-emerald-500/10 px-3 py-1.5 text-xs font-black text-emerald-400"
+          aria-live="polite"
+        >
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+          </span>
+          <span>نشيطين حاليًا</span>
+          <span className="min-w-[1.5ch] text-center text-sm text-foreground">
+            {count === null ? "…" : count}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   تحديث رمضان 2026 — زر ذهبي + عدّاد تنازلي لأول أيام رمضان 2027
+   ========================================================= */
+
+// أول يوم رمضان 2027 (تقريباً 8 فبراير 2027 بتوقيت القاهرة).
+// لو الإعلان الرسمي اختلف يوم، غيّر التاريخ هنا بس.
+const RAMADAN_2027_START = new Date("2027-02-08T00:00:00+02:00").getTime();
+
+function getTimeLeft() {
+  const diff = Math.max(0, RAMADAN_2027_START - Date.now());
+  const totalSeconds = Math.floor(diff / 1000);
+  return {
+    days: Math.floor(totalSeconds / 86400),
+    hours: Math.floor((totalSeconds % 86400) / 3600),
+    minutes: Math.floor((totalSeconds % 3600) / 60),
+    seconds: totalSeconds % 60,
+    finished: diff === 0,
+  };
+}
+
+function RamadanUpdateSection() {
+  const [showSoon, setShowSoon] = useState(false);
+  // نبدأ بـ null عشان نتجنب اختلاف الـ SSR عن المتصفح (hydration)
+  const [timeLeft, setTimeLeft] = useState<ReturnType<typeof getTimeLeft> | null>(null);
+
+  useEffect(() => {
+    setTimeLeft(getTimeLeft());
+    const timer = window.setInterval(() => setTimeLeft(getTimeLeft()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const units = [
+    { label: "يوم", value: timeLeft?.days },
+    { label: "ساعة", value: timeLeft?.hours },
+    { label: "دقيقة", value: timeLeft?.minutes },
+    { label: "ثانية", value: timeLeft?.seconds },
+  ];
+
+  return (
+    <section className="container mx-auto px-4 pb-6">
+      <div className="rounded-3xl border-2 border-gold bg-gradient-to-br from-gold/20 via-primary/10 to-transparent p-6 text-center shadow-gold sm:p-8">
+        <button
+          type="button"
+          onClick={() => setShowSoon(true)}
+          className="mx-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-gold px-8 py-4 text-base font-black text-gold-foreground shadow-gold transition-transform hover:scale-[1.03]"
+        >
+          <Moon className="h-5 w-5 fill-current" />
+          تحديث رمضان 2026
+        </button>
+
+        {showSoon && (
+          <p aria-live="polite" className="mt-4 text-2xl font-black text-gradient-gold animate-pulse">
+            قريباً 🌙
+          </p>
+        )}
+
+        <p className="mt-4 text-sm font-bold text-foreground">
+          قناة <span className="text-gold">khalidhaider</span> على يوتيوب
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          الحفلة هتقوم في أول أيام رمضان 2027
+        </p>
+
+        <div className="mx-auto mt-5 grid max-w-sm grid-cols-4 gap-2" dir="rtl" aria-label="العد التنازلي لنزول التحديث">
+          {units.map(({ label, value }) => (
+            <div key={label} className="rounded-xl border border-gold/50 bg-background/40 px-2 py-3">
+              <div className="text-2xl font-black text-gold tabular-nums">
+                {value === undefined ? "--" : String(value).padStart(2, "0")}
+              </div>
+              <div className="mt-0.5 text-[11px] font-bold text-muted-foreground">{label}</div>
+            </div>
+          ))}
+        </div>
+
+        {timeLeft?.finished && (
+          <p className="mt-4 text-base font-black text-gradient-gold">بدأت الحفلة! 🎉</p>
+        )}
+      </div>
+    </section>
+  );
+}
 
 /* =========================================================
    لعبة X و O (Tic-Tac-Toe) — لعبة كاملة تحدد الفائز أو التعادل
@@ -429,6 +584,9 @@ function Landing() {
       <h1 className="sr-only">
         انمي فورج Anime Forge — مشاهدة انمي مترجم اونلاين وتوليد أنمي بالذكاء الاصطناعي
       </h1>
+
+      {/* 🟢 نشيطين حاليًا — أول حاجة فوق المشاريع (زوار حقيقيين) */}
+      <LiveVisitorsBadge />
 
       {/* 🔥 هيرو رئيسي: سجّل دخولك / إنشاء مشروع أنمي — أول حاجة يشوفها الزائر */}
       <section className="container mx-auto px-4 pt-8">
@@ -797,6 +955,9 @@ function Landing() {
           <span className="mt-4 inline-block rounded-2xl bg-red-500 px-8 py-3 text-base font-black text-white">العب دلوقتي</span>
         </Link>
       </section>
+
+      {/* 🌙 تحديث رمضان 2026 — تحت لعبة تخمين الشخصية */}
+      <RamadanUpdateSection />
 
       {/* لعبة X و O */}
       <TicTacToeSection />

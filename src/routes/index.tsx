@@ -951,20 +951,22 @@ function Landing() {
             )}
           </div>
 
-          {/* 👑 اشتراكات وباقات كريديت — صفحة جديدة */}
+          {/* 👑 اشتراكات وباقات كريديت — مقفولة مؤقتاً (عشان تفتحها تاني رجّع الـ Link لـ /subscriptions) */}
           <div className="md:col-span-2">
-            <Link
-              to="/subscriptions"
-              className="group relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-2xl border-2 border-gold bg-gradient-to-br from-gold/30 via-gold/10 to-transparent px-5 py-4 text-base font-black shadow-gold transition-transform hover:scale-[1.01]"
+            <div
+              aria-disabled="true"
+              className="relative w-full cursor-not-allowed overflow-hidden rounded-2xl border-2 border-border bg-card px-5 py-4 opacity-60"
             >
-              <span className="absolute left-3 top-2 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-black text-white animate-pulse">
-                جديد
+              <span className="absolute left-3 top-2 rounded-full bg-muted px-2 py-0.5 text-[10px] font-black text-muted-foreground">
+                مغلق مؤقتاً
               </span>
-              <span className="flex items-center gap-2 text-gradient-gold">
-                <Crown className="h-6 w-6 text-gold" /> اشتراكات وباقات كريديت
+              <span className="flex items-center gap-2 text-base font-black text-muted-foreground">
+                <Crown className="h-6 w-6" /> اشتراكات وباقات كريديت
               </span>
-              <ChevronDown className="h-5 w-5 -rotate-90 text-gold" />
-            </Link>
+              <p className="mt-1 text-sm text-muted-foreground">
+                مقفولة مؤقتاً وهتتفتح قريباً 🔒
+              </p>
+            </div>
           </div>
 
           {/* دعم المنصة والتبرع */}

@@ -23,3 +23,8 @@
 - [ ] Fix admin-only episode publishing and make published episodes publicly readable.
 - [ ] Reopen watermark processing, add selectable video filters, and save private jobs with Lovable Cloud credits.
 - [ ] Verify the publish and processing flows, then confirm the current build has no errors.
+
+# Wheel and credit purchase reliability
+- [ ] Store wheel and credit purchase proofs in the correct private Lovable Cloud buckets.
+- [ ] Create owner/staff-scoped credit purchase records and atomic admin credit approval.
+- [ ] Surface new wheel and credit purchases in the admin controls and verify submission status.

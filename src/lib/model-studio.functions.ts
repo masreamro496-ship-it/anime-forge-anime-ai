@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { keepUserMessages } from "./security-input";
+import { isOwnedLoraDatasetUrl, keepUserMessages, untrustedUserMessage } from "./security-input";
 
 type ChatMsg = { role: "user" | "assistant" | "system"; content: string };
 
@@ -30,7 +30,8 @@ export const copilotChat = createServerFn({ method: "POST" })
     if (!key) throw new Error("خدمة الذكاء الاصطناعي غير مهيأة حالياً");
 
     const messages: ChatMsg[] = [
-      { role: "system", content: COPILOT_SYSTEM + (data.context ? `\n\nإعدادات النموذج الحالية:\n${data.context}` : "") },
+      { role: "system", content: COPILOT_SYSTEM },
+      ...(data.context ? [untrustedUserMessage("إعدادات النموذج الحالية", data.context)] : []),
       ...keepUserMessages(data.messages),
     ];
 
@@ -145,7 +146,10 @@ export const startLoraTraining = createServerFn({ method: "POST" })
   }).strict().parse(input))
   .handler(async ({ data }) => {
     const { requireOldUser } = await import("./wallet.server");
-    await requireOldUser();
+    const identity = await requireOldUser();
+    if (!data.datasetUrls.every((url) => isOwnedLoraDatasetUrl(url, identity.userId))) {
+      return { ok: false as const, status: "invalid_dataset", message: "استخدم الملفات التي رفعتها إلى مساحة بياناتك فقط." };
+    }
     const slug = process.env["KAGGLE_NOTEBOOK_SLUG"];
     const token = process.env["KAGGLE_API_TOKEN"];
     if (!slug || !token) {

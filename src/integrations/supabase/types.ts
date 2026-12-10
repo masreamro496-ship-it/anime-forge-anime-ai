@@ -508,6 +508,33 @@ export type Database = {
         }
         Relationships: []
       }
+      gd_feed_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gd_feed_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "gd_feed_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gd_feed_posts: {
         Row: {
           caption: string | null
@@ -761,6 +788,7 @@ export type Database = {
       generation_requests: {
         Row: {
           admin_notes: string | null
+          charge_reserved: boolean
           created_at: string
           credits_charged: number
           duration_seconds: number | null
@@ -781,6 +809,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admin_notes?: string | null
+          charge_reserved?: boolean
           created_at?: string
           credits_charged?: number
           duration_seconds?: number | null
@@ -800,6 +829,7 @@ export type Database = {
         }
         Update: {
           admin_notes?: string | null
+          charge_reserved?: boolean
           created_at?: string
           credits_charged?: number
           duration_seconds?: number | null
@@ -2298,6 +2328,10 @@ export type Database = {
         Args: { _approve?: boolean; _id: string }
         Returns: undefined
       }
+      can_access_anime_media_servers: {
+        Args: { _media_id: string }
+        Returns: boolean
+      }
       can_view_project_video: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
@@ -2436,6 +2470,10 @@ export type Database = {
         Returns: string
       }
       spin_wheel: { Args: Record<PropertyKey, never>; Returns: Json }
+      submit_goku_voice_request: {
+        Args: { _prompt: string; _uid: string }
+        Returns: string
+      }
       submit_novita_video: {
         Args: {
           _admin_notes: string

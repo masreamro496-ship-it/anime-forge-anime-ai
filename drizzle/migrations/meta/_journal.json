@@ -64,6 +64,20 @@
       "when": 1796865405402,
       "tag": "0008_secure_selected_access_paths",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796866174941,
+      "tag": "0009_fix_selected_security_paths",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796866397243,
+      "tag": "0010_mark_reserved_generation_charges",
+      "breakpoints": true
     }
   ]
 }

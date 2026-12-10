@@ -3,6 +3,8 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
+import { useServerFn } from "@tanstack/react-start";
+import { submitGokuVoiceRequest } from "@/lib/goku-voice.functions";
 import { ArrowRight, Mic, Coins, Crown } from "lucide-react";
 import { toast } from "sonner";
 
@@ -19,6 +21,7 @@ const GOKU_COST = 10;
 function GokuPage() {
   const { user } = useAuth();
   const { data: profile } = useProfile();
+  const submitRequest = useServerFn(submitGokuVoiceRequest);
   const navigate = useNavigate();
   const [script, setScript] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -53,18 +56,9 @@ function GokuPage() {
     e.preventDefault();
     if (!user) return;
     if (script.trim().length < 5) return toast.error("اكتب السكريبت المراد توليده");
-    if (balance < GOKU_COST) return toast.error(`رصيدك غير كافٍ. تحتاج ${GOKU_COST} كريديت`);
-
     setSubmitting(true);
     try {
-      const { error } = await supabase.from("generation_requests").insert({
-        user_id: user.id,
-        type: "goku_voice",
-        prompt: script.trim(),
-        credits_charged: GOKU_COST,
-        status: "pending",
-      });
-      if (error) throw error;
+      await submitRequest({ data: { prompt: script.trim() } });
       toast.success("تم إرسال السكريبت! قيد المراجعة من الأدمن");
       navigate({ to: "/dashboard" });
     } catch (err) {
@@ -121,7 +115,7 @@ function GokuPage() {
 
           <button
             type="submit"
-            disabled={submitting || balance < GOKU_COST}
+            disabled={submitting}
             className="w-full rounded-xl bg-gradient-gold py-3 text-base font-black text-gold-foreground shadow-gold disabled:opacity-50"
           >
             {submitting ? "جاري الإرسال..." : "SEND DATA — إرسال السكريبت"}

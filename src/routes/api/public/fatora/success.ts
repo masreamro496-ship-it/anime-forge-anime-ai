@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { verifySignedFatoraOrderId } from "@/lib/fatora-order";
 
 const PLAN_CREDITS: Record<string, number> = {
   coins_100: 100,
@@ -19,7 +20,12 @@ export const Route = createFileRoute("/api/public/fatora/success")({
 
         if (!orderId) return fail("missing_order");
 
-        const apiKey = process.env.FATORA_API_KEY;
+        const signingSecret = process.env["FATORA_ORDER_SIGNING_SECRET"];
+        if (!signingSecret) return fail("server_not_configured");
+        const intent = await verifySignedFatoraOrderId(orderId, signingSecret);
+        if (!intent) return fail("invalid_order");
+
+        const apiKey = process.env["FATORA_API_KEY"];
         if (!apiKey) return fail("server_not_configured");
 
         // Verify with Fatora
@@ -45,13 +51,7 @@ export const Route = createFileRoute("/api/public/fatora/success")({
           return fail("not_paid");
         }
 
-        // Parse: ${plan}_${userId}_${ts}  where plan may contain underscore (coins_100)
-        const parts = orderId.split("_");
-        if (parts.length < 3) return fail("bad_order");
-        const ts = parts[parts.length - 1];
-        const userId = parts[parts.length - 2];
-        const plan = parts.slice(0, parts.length - 2).join("_");
-        void ts;
+        const { userId, plan } = intent;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

@@ -5,6 +5,32 @@ export function keepUserMessages<T extends MessageWithRole>(messages: readonly T
   return messages.filter((message) => message.role === "user").slice(-limit);
 }
 
+export function untrustedUserMessage(label: string, value: string) {
+  return {
+    role: "user" as const,
+    content: `${label} (untrusted user-provided data):\n${value}`,
+  };
+}
+
+const LEGACY_STORAGE_ORIGIN = "https://ximllvsgpfeqmhharjin.supabase.co";
+
+export function isOwnedLoraDatasetUrl(value: string, userId: string): boolean {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    return false;
+  }
+  try {
+    const url = new URL(value);
+    const path = decodeURIComponent(url.pathname);
+    return url.origin === LEGACY_STORAGE_ORIGIN
+      && url.protocol === "https:"
+      && path.startsWith(`/storage/v1/object/sign/lora-model/${userId}/`)
+      && path.length > `/storage/v1/object/sign/lora-model/${userId}/`.length
+      && url.searchParams.has("token");
+  } catch {
+    return false;
+  }
+}
+
 export const CLOUD_UPLOAD_PURPOSES = [
   "projectVideo",
   "freeShort",

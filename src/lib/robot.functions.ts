@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { keepUserMessages } from "./security-input";
+import { keepUserMessages, untrustedUserMessage } from "./security-input";
 
 type Msg = { role: "user" | "assistant" | "system"; content: string };
 
@@ -26,14 +26,12 @@ export const robotAssistant = createServerFn({ method: "POST" })
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) throw new Error("خدمة الذكاء الاصطناعي غير مهيأة حالياً");
 
+    const contextMessages: Msg[] = [];
+    if (data.state) contextMessages.push(untrustedUserMessage("حالة الروبوت", data.state));
+    if (data.lang) contextMessages.push(untrustedUserMessage("لغة الرد المطلوبة", data.lang));
     const messages: Msg[] = [
-      {
-        role: "system",
-        content:
-          SYSTEM +
-          (data.state ? `\n\nحالة الروبوت الحالية:\n${data.state}` : "") +
-          (data.lang ? `\n\nلغة واجهة المستخدم: ${data.lang}` : ""),
-      },
+      { role: "system", content: SYSTEM },
+      ...contextMessages,
       ...keepUserMessages(data.messages),
     ];
 

@@ -6,6 +6,10 @@
 - [ ] Disable client-claimed PvP payouts — awaiting user approval.
 - [ ] Rotate the shared proxy key — awaiting approval because it also authenticates the credits API.
 
+# Additional selected security findings
+- [ ] Fix only the 25 newly selected findings and update their scanner status.
+- [ ] Await approval before changing seller approval and client-claimed PvP rewards; rotate the exposed Kaggle token.
+
 # Tool access repair
 - [x] Identify the repeated tool-opening failure.
 - [x] Resume Lovable Cloud at the user's request.

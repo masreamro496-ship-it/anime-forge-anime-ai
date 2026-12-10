@@ -141,7 +141,7 @@ function VideoGenPage() {
           <div className="flex items-center justify-between rounded-xl border border-border bg-background/40 p-4">
             <div className="text-sm">
               <div className="font-bold">تكلفة الإرسال</div>
-              <div className="text-xs text-muted-foreground">يُخصم عند موافقة الأدمن</div>
+              <div className="text-xs text-muted-foreground">يُخصم عند إرسال الطلب، وتُعاد الكريدت إذا تعذّر بدءه</div>
             </div>
             <div className="flex items-center gap-1 text-2xl font-black text-gradient-gold">
               <Coins className="h-5 w-5 text-gold" />

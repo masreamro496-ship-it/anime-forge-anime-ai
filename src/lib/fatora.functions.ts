@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { createSignedFatoraOrderId } from "./fatora-order";
 
 type Plan = "pro" | "coins_100" | "coins_500" | "coins_1000";
 
@@ -16,11 +17,13 @@ export const createFatoraCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ plan: z.enum(["pro", "coins_100", "coins_500", "coins_1000"]) }).strict().parse(input))
   .handler(async ({ data, context }) => {
-    const apiKey = process.env.FATORA_API_KEY;
+    const apiKey = process.env["FATORA_API_KEY"];
     if (!apiKey) throw new Error("FATORA_API_KEY not configured");
 
     const plan = PLANS[data.plan];
-    const orderId = `${data.plan}_${context.userId}_${Date.now()}`;
+    const signingSecret = process.env["FATORA_ORDER_SIGNING_SECRET"];
+    if (!signingSecret) throw new Error("تعذّر إنشاء طلب دفع آمن");
+    const orderId = await createSignedFatoraOrderId(data.plan, context.userId, Date.now(), signingSecret);
     const origin = new URL(getRequest().url).origin;
 
     const res = await fetch("https://api.fatora.io/v1/payments/checkout", {

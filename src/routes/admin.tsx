@@ -438,7 +438,7 @@ function RequestRow({ row, expanded, onToggle, onChange }: { row: any; expanded:
       const path = await uploadUserFile("gen-outputs", row.user_id, resultFile, "result-");
       const url = publicUrl("gen-outputs", path);
 
-      const charge = Math.trunc(Number(row.credits_charged ?? 0));
+      const charge = row.charge_reserved ? 0 : Math.trunc(Number(row.credits_charged ?? 0));
       if (charge > 0) {
         await adjustFn({ data: { userId: row.user_id, amount: -charge, note: `${row.type}_request:${row.id}` } });
       }

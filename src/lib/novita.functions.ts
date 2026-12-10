@@ -32,6 +32,10 @@ export const submitNovitaVideo = createServerFn({ method: "POST" })
   }).strict().parse(input))
   .handler(async ({ data, context }): Promise<SubmitResult> => {
     const { supabase } = context;
+    const ownerPrefix = `${context.userId}/`;
+    if (!data.startImagePath.startsWith(ownerPrefix) || !data.endImagePath.startsWith(ownerPrefix)) {
+      throw new Error("يمكن استخدام الصور التي رفعتها إلى حسابك فقط");
+    }
     const apiKey = process.env["NOVITA_API_KEY"];
     if (!apiKey) throw new Error("خدمة إنشاء الفيديو غير مهيأة حالياً");
 
@@ -40,7 +44,7 @@ export const submitNovitaVideo = createServerFn({ method: "POST" })
     try {
       const { data: signed } = await supabase.storage
         .from(data.startImageBucket ?? "gen-inputs")
-        .createSignedUrl(data.startImagePath, 60 * 60 * 24 * 2); // 48h
+        .createSignedUrl(data.startImagePath, 60 * 60);
       imageUrl = signed?.signedUrl;
     } catch {
       imageUrl = undefined;

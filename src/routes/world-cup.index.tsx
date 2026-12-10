@@ -41,11 +41,11 @@ function WorldCupPage() {
     queryKey: ["wc_matches"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("wc_matches")
+        .from("wc_matches_public" as any)
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as Match[];
+      return data as unknown as Match[];
     },
   });
 

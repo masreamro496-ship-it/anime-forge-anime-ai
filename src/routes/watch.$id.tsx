@@ -31,7 +31,6 @@ export const Route = createFileRoute("/watch/$id")({
 
 type MediaRow = {
   id: string;
-  user_id: string;
   kind: "anime_video" | "anime_movie";
   title: string;
   description: string;
@@ -64,26 +63,13 @@ function WatchPage() {
     queryKey: ["anime_media", id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("anime_media")
-        .select("id,user_id,kind,title,description,thumbnail_path,duration_seconds,price_credits,purchases_count,author_name,author_is_pro,author_is_moderator")
+        .from("anime_media_public" as any)
+        .select("id,kind,title,description,thumbnail_path,duration_seconds,price_credits,purchases_count,author_name,author_is_pro,author_is_moderator")
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("المحتوى غير موجود");
       return data as unknown as MediaRow;
-    },
-  });
-
-  const author = useQuery({
-    queryKey: ["profile", media.data?.user_id],
-    enabled: !!media.data?.user_id,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("display_name, avatar_url, is_pro")
-        .eq("id", media.data!.user_id)
-        .maybeSingle();
-      return data as { display_name: string | null; avatar_url: string | null; is_pro: boolean } | null;
     },
   });
 
@@ -232,17 +218,13 @@ function WatchPage() {
             <div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-card">
               <div className="mb-3 text-sm font-black text-muted-foreground">ملف الناشر</div>
               <div className="flex items-center gap-3">
-                {author.data?.avatar_url ? (
-                  <img src={author.data.avatar_url} alt="صورة الناشر" className="h-14 w-14 rounded-full object-cover ring-2 ring-gold/40" loading="lazy" />
-                ) : (
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-primary">
-                    <UserIcon className="h-6 w-6" />
-                  </span>
-                )}
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <UserIcon className="h-6 w-6" />
+                </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-base font-black">
-                    {author.data?.display_name ?? m.author_name ?? "مستخدم"}
-                    {m.author_is_moderator ? <VerifiedBadge variant="gold" size={18} /> : (m.author_is_pro || author.data?.is_pro) ? <VerifiedBadge variant="blue" size={18} /> : null}
+                    {m.author_name ?? "مستخدم"}
+                    {m.author_is_moderator ? <VerifiedBadge variant="gold" size={18} /> : m.author_is_pro ? <VerifiedBadge variant="blue" size={18} /> : null}
                   </div>
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
                     <Coins className="h-3.5 w-3.5 text-gold" /> سعر المحتوى {m.price_credits} كريدت

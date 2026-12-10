@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AdminCreditRequestsRouteImport } from './routes/admin-credit-requests'
 import { Route as AnimeBrowseRouteImport } from './routes/anime-browse'
 import { Route as AnimeMarketRouteImport } from './routes/anime-market'
 import { Route as AnimeUploadRouteImport } from './routes/anime-upload'
@@ -30,6 +31,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RobotControlRouteImport } from './routes/robot-control'
 import { Route as ShortsRouteImport } from './routes/shorts'
 import { Route as SocialRouteImport } from './routes/social'
+import { Route as SubscriptionsRouteImport } from './routes/subscriptions'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as WatermarkRouteImport } from './routes/watermark'
 import { Route as WheelRouteImport } from './routes/wheel'
@@ -62,6 +64,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminCreditRequestsRoute = AdminCreditRequestsRouteImport.update({
+  id: '/admin-credit-requests',
+  path: '/admin-credit-requests',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnimeBrowseRoute = AnimeBrowseRouteImport.update({
@@ -157,6 +164,11 @@ const ShortsRoute = ShortsRouteImport.update({
 const SocialRoute = SocialRouteImport.update({
   id: '/social',
   path: '/social',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SubscriptionsRoute = SubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TasksRoute = TasksRouteImport.update({
@@ -281,6 +293,7 @@ const ApiPublicFatoraSuccessRoute = ApiPublicFatoraSuccessRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/admin-credit-requests': typeof AdminCreditRequestsRoute
   '/anime-browse': typeof AnimeBrowseRouteWithChildren
   '/anime-market': typeof AnimeMarketRouteWithChildren
   '/anime-upload': typeof AnimeUploadRoute
@@ -300,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/robot-control': typeof RobotControlRoute
   '/shorts': typeof ShortsRouteWithChildren
   '/social': typeof SocialRoute
+  '/subscriptions': typeof SubscriptionsRoute
   '/tasks': typeof TasksRoute
   '/watermark': typeof WatermarkRoute
   '/wheel': typeof WheelRoute
@@ -327,6 +341,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/admin-credit-requests': typeof AdminCreditRequestsRoute
   '/anime-browse': typeof AnimeBrowseRouteWithChildren
   '/anime-market': typeof AnimeMarketRouteWithChildren
   '/anime-upload': typeof AnimeUploadRoute
@@ -345,6 +360,7 @@ export interface FileRoutesByTo {
   '/robot-control': typeof RobotControlRoute
   '/shorts': typeof ShortsRouteWithChildren
   '/social': typeof SocialRoute
+  '/subscriptions': typeof SubscriptionsRoute
   '/tasks': typeof TasksRoute
   '/watermark': typeof WatermarkRoute
   '/wheel': typeof WheelRoute
@@ -373,6 +389,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/admin-credit-requests': typeof AdminCreditRequestsRoute
   '/anime-browse': typeof AnimeBrowseRouteWithChildren
   '/anime-market': typeof AnimeMarketRouteWithChildren
   '/anime-upload': typeof AnimeUploadRoute
@@ -392,6 +409,7 @@ export interface FileRoutesById {
   '/robot-control': typeof RobotControlRoute
   '/shorts': typeof ShortsRouteWithChildren
   '/social': typeof SocialRoute
+  '/subscriptions': typeof SubscriptionsRoute
   '/tasks': typeof TasksRoute
   '/watermark': typeof WatermarkRoute
   '/wheel': typeof WheelRoute
@@ -421,6 +439,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/admin-credit-requests'
     | '/anime-browse'
     | '/anime-market'
     | '/anime-upload'
@@ -440,6 +459,7 @@ export interface FileRouteTypes {
     | '/robot-control'
     | '/shorts'
     | '/social'
+    | '/subscriptions'
     | '/tasks'
     | '/watermark'
     | '/wheel'
@@ -467,6 +487,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/admin-credit-requests'
     | '/anime-browse'
     | '/anime-market'
     | '/anime-upload'
@@ -485,6 +506,7 @@ export interface FileRouteTypes {
     | '/robot-control'
     | '/shorts'
     | '/social'
+    | '/subscriptions'
     | '/tasks'
     | '/watermark'
     | '/wheel'
@@ -512,6 +534,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/admin-credit-requests'
     | '/anime-browse'
     | '/anime-market'
     | '/anime-upload'
@@ -531,6 +554,7 @@ export interface FileRouteTypes {
     | '/robot-control'
     | '/shorts'
     | '/social'
+    | '/subscriptions'
     | '/tasks'
     | '/watermark'
     | '/wheel'
@@ -559,6 +583,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AdminCreditRequestsRoute: typeof AdminCreditRequestsRoute
   AnimeBrowseRoute: typeof AnimeBrowseRouteWithChildren
   AnimeMarketRoute: typeof AnimeMarketRouteWithChildren
   AnimeUploadRoute: typeof AnimeUploadRoute
@@ -578,6 +603,7 @@ export interface RootRouteChildren {
   RobotControlRoute: typeof RobotControlRoute
   ShortsRoute: typeof ShortsRouteWithChildren
   SocialRoute: typeof SocialRoute
+  SubscriptionsRoute: typeof SubscriptionsRoute
   TasksRoute: typeof TasksRoute
   WatermarkRoute: typeof WatermarkRoute
   WheelRoute: typeof WheelRoute
@@ -604,6 +630,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin-credit-requests': {
+      id: '/admin-credit-requests'
+      path: '/admin-credit-requests'
+      fullPath: '/admin-credit-requests'
+      preLoaderRoute: typeof AdminCreditRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/anime-browse': {
@@ -737,6 +770,13 @@ declare module '@tanstack/react-router' {
       path: '/social'
       fullPath: '/social'
       preLoaderRoute: typeof SocialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/subscriptions': {
+      id: '/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/subscriptions'
+      preLoaderRoute: typeof SubscriptionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tasks': {
@@ -990,6 +1030,7 @@ const ShortsRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AdminCreditRequestsRoute: AdminCreditRequestsRoute,
   AnimeBrowseRoute: AnimeBrowseRouteWithChildren,
   AnimeMarketRoute: AnimeMarketRouteWithChildren,
   AnimeUploadRoute: AnimeUploadRoute,
@@ -1009,6 +1050,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotControlRoute: RobotControlRoute,
   ShortsRoute: ShortsRouteWithChildren,
   SocialRoute: SocialRoute,
+  SubscriptionsRoute: SubscriptionsRoute,
   TasksRoute: TasksRoute,
   WatermarkRoute: WatermarkRoute,
   WheelRoute: WheelRoute,

@@ -159,6 +159,13 @@ export type Database = {
             referencedRelation: "anime_media"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "anime_media_purchases_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "anime_media_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       api_credit_logs: {
@@ -1253,6 +1260,13 @@ export type Database = {
             referencedRelation: "anime_media"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "media_servers_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "anime_media_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       notifications: {
@@ -1444,6 +1458,13 @@ export type Database = {
             referencedRelation: "shorts_public"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "project_purchases_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "shorts_public_index"
+            referencedColumns: ["id"]
+          },
         ]
       }
       shorts: {
@@ -1548,6 +1569,13 @@ export type Database = {
             referencedRelation: "shorts_public"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "shorts_comments_short_id_fkey"
+            columns: ["short_id"]
+            isOneToOne: false
+            referencedRelation: "shorts_public_index"
+            referencedColumns: ["id"]
+          },
         ]
       }
       shorts_likes: {
@@ -1582,6 +1610,13 @@ export type Database = {
             referencedRelation: "shorts_public"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "shorts_likes_short_id_fkey"
+            columns: ["short_id"]
+            isOneToOne: false
+            referencedRelation: "shorts_public_index"
+            referencedColumns: ["id"]
+          },
         ]
       }
       shorts_views: {
@@ -1614,6 +1649,13 @@ export type Database = {
             columns: ["short_id"]
             isOneToOne: false
             referencedRelation: "shorts_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shorts_views_short_id_fkey"
+            columns: ["short_id"]
+            isOneToOne: false
+            referencedRelation: "shorts_public_index"
             referencedColumns: ["id"]
           },
         ]
@@ -1902,6 +1944,13 @@ export type Database = {
             referencedRelation: "wc_matches"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "wc_predictions_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "wc_matches_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       wc_pvp_matches: {
@@ -2066,6 +2115,49 @@ export type Database = {
       }
     }
     Views: {
+      anime_media_public: {
+        Row: {
+          author_is_moderator: boolean | null
+          author_is_pro: boolean | null
+          author_name: string | null
+          description: string | null
+          duration_seconds: number | null
+          id: string | null
+          kind: Database["public"]["Enums"]["anime_media_kind"] | null
+          price_credits: number | null
+          purchases_count: number | null
+          thumbnail_path: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_is_moderator?: boolean | null
+          author_is_pro?: boolean | null
+          author_name?: string | null
+          description?: string | null
+          duration_seconds?: number | null
+          id?: string | null
+          kind?: Database["public"]["Enums"]["anime_media_kind"] | null
+          price_credits?: number | null
+          purchases_count?: number | null
+          thumbnail_path?: string | null
+          title?: string | null
+        }
+        Update: {
+          author_is_moderator?: boolean | null
+          author_is_pro?: boolean | null
+          author_name?: string | null
+          description?: string | null
+          duration_seconds?: number | null
+          id?: string | null
+          kind?: Database["public"]["Enums"]["anime_media_kind"] | null
+          price_credits?: number | null
+          purchases_count?: number | null
+          thumbnail_path?: string | null
+          title?: string | null
+        }
+        Relationships: []
+      }
       shorts_public: {
         Row: {
           comments_count: number | null
@@ -2112,6 +2204,59 @@ export type Database = {
           title?: string | null
           user_id?: string | null
           views_count?: number | null
+        }
+        Relationships: []
+      }
+      shorts_public_index: {
+        Row: {
+          id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string | null
+        }
+        Update: {
+          id?: string | null
+        }
+        Relationships: []
+      }
+      wc_matches_public: {
+        Row: {
+          created_at: string | null
+          finished_at: string | null
+          id: string | null
+          match_time: string | null
+          result_a: number | null
+          result_b: number | null
+          reward_credits: number | null
+          status: string | null
+          team_a: string | null
+          team_b: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          finished_at?: string | null
+          id?: string | null
+          match_time?: string | null
+          result_a?: number | null
+          result_b?: number | null
+          reward_credits?: number | null
+          status?: string | null
+          team_a?: string | null
+          team_b?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          finished_at?: string | null
+          id?: string | null
+          match_time?: string | null
+          result_a?: number | null
+          result_b?: number | null
+          reward_credits?: number | null
+          status?: string | null
+          team_a?: string | null
+          team_b?: string | null
         }
         Relationships: []
       }
@@ -2182,6 +2327,16 @@ export type Database = {
         Returns: string
       }
       demote_moderator: { Args: { _email: string }; Returns: string }
+      finalize_novita_video: {
+        Args: {
+          _admin_notes: string
+          _provider_task_id: string
+          _request_id: string
+          _status: string
+          _uid: string
+        }
+        Returns: undefined
+      }
       gd_copy_template_to_buyer: {
         Args: { p_purchase_id: string }
         Returns: string
@@ -2207,7 +2362,6 @@ export type Database = {
         Returns: string
       }
       get_project_video_path: { Args: { _project_id: string }; Returns: string }
-      grant_admin_by_code: { Args: { _code: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2259,6 +2413,16 @@ export type Database = {
         Returns: Json
       }
       request_purchase: { Args: { _project_id: string }; Returns: string }
+      reserve_novita_video: {
+        Args: {
+          _duration: number
+          _end_image: string
+          _prompt: string
+          _start_image: string
+          _uid: string
+        }
+        Returns: string
+      }
       spend_chat_credits: {
         Args: Record<PropertyKey, never>
         Returns: undefined

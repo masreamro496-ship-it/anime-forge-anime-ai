@@ -859,18 +859,20 @@ function Landing() {
             </p>
           </Link>
 
-          {/* عجلة الحظ */}
-          <Link
-            to="/wheel"
-            className="group relative overflow-hidden rounded-2xl border-2 border-amber-400/80 bg-gradient-to-br from-amber-400/20 to-yellow-500/10 p-5 transition-transform hover:scale-[1.01]"
+          {/* 🎡 عجلة الحظ — مقفولة مؤقتاً (عشان تفتحها تاني رجّع الـ Link لـ /wheel) */}
+          <div
+            aria-disabled="true"
+            className="relative cursor-not-allowed overflow-hidden rounded-2xl border-2 border-border bg-card p-5 opacity-60"
           >
-            <span className="absolute right-3 top-3 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black">أسبوعي</span>
-            <span className="text-3xl">🎡</span>
-            <h3 className="mt-3 text-lg font-black text-amber-400">عجلة الحظ</h3>
+            <span className="absolute right-3 top-3 rounded-full bg-muted px-2 py-0.5 text-[10px] font-black text-muted-foreground">
+              مغلق مؤقتاً
+            </span>
+            <span className="text-3xl grayscale">🎡</span>
+            <h3 className="mt-3 text-lg font-black text-muted-foreground">عجلة الحظ</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              لفّة واحدة كل أسبوع · اربح 25 / 50 / 100 كريدت أو كرت فكة بـ 5 جنيه
+              مقفولة مؤقتاً وهتتفتح قريباً 🔒
             </p>
-          </Link>
+          </div>
 
           {/* جرافيك ديزاين */}
           <Link

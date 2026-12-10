@@ -7,8 +7,10 @@
 - [ ] Rotate the shared proxy key — awaiting approval because it also authenticates the credits API.
 
 # Additional selected security findings
-- [ ] Fix only the 25 newly selected findings and update their scanner status.
-- [ ] Await approval before changing seller approval and client-claimed PvP rewards; rotate the exposed Kaggle token.
+- [x] Apply fixes and update scanner status for 16 active selected findings.
+- [x] Confirm two selected database findings were already inactive.
+- [ ] Resolve six purchase and PvP reward findings after approval for user-facing financial changes.
+- [ ] Complete the Kaggle credential finding after token rotation; the secure replacement form was declined.
 
 # Tool access repair
 - [x] Identify the repeated tool-opening failure.

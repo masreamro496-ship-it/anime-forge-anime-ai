@@ -301,3 +301,9 @@ button:has(a[href*="lovable.dev"]),
 .goku-charge { animation: goku-charge 3.2s ease-in-out infinite; will-change: transform; }
 .conan-dodge { animation: conan-dodge 3.2s ease-in-out infinite; will-change: transform; }
 .ki-blast { animation: ki-blast 3.2s linear infinite; will-change: transform; }
+
+/* Skip layout/paint for offscreen home sections so taps stay responsive */
+@utility cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}

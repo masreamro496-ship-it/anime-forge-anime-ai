@@ -247,7 +247,7 @@ function RamadanUpdateSection() {
   ];
 
   return (
-    <section className="container mx-auto px-4 pb-6">
+    <section className="cv-auto container mx-auto px-4 pb-6">
       <div className="rounded-3xl border-2 border-gold bg-gradient-to-br from-gold/20 via-primary/10 to-transparent p-6 text-center shadow-gold sm:p-8">
         <button
           type="button"
@@ -517,7 +517,7 @@ function TicTacToeSection() {
   const [gameStarted, setGameStarted] = useState(false);
 
   return (
-    <section className="container mx-auto px-4 pb-10">
+    <section className="cv-auto container mx-auto px-4 pb-10">
       <div className="rounded-3xl border-2 border-gold bg-gradient-to-br from-gold/20 via-primary/10 to-transparent p-6 text-center shadow-gold sm:p-8">
         <Gamepad2 className="mx-auto h-10 w-10 text-gold" />
         <h2 className="mt-3 text-2xl font-black text-gradient-gold sm:text-3xl">لعبة X و O</h2>
@@ -608,7 +608,7 @@ function Landing() {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border/50 bg-background/60 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-border/50 bg-background/95">
         <div className="container mx-auto flex items-center justify-between px-4 py-4">
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2">
@@ -653,8 +653,8 @@ function Landing() {
       {/* 🔥 هيرو رئيسي: سجّل دخولك / إنشاء مشروع أنمي — أول حاجة يشوفها الزائر */}
       <section className="container mx-auto px-4 pt-8">
         <div className="relative overflow-hidden rounded-3xl border-2 border-gold bg-gradient-to-br from-gold/25 via-primary/15 to-transparent p-6 text-center shadow-gold sm:p-10">
-          <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-gold/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
+          <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,var(--color-gold)_0%,transparent_70%)] opacity-20" />
+          <div className="pointer-events-none absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,var(--color-primary)_0%,transparent_70%)] opacity-20" />
 
           <MascotScene size={140} />
 
@@ -706,7 +706,7 @@ function Landing() {
       </section>
 
       {/* Big Gold CTA — Free Shorts */}
-      <section className="container mx-auto px-4 pt-6">
+      <section className="cv-auto container mx-auto px-4 pt-6">
         <Link to="/free-shorts" className="block rounded-3xl border-2 border-gold bg-gradient-to-br from-gold/30 via-gold/10 to-transparent p-6 shadow-gold transition-transform hover:scale-[1.01] sm:p-8">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
@@ -722,7 +722,7 @@ function Landing() {
       </section>
 
       {/* Hero — بيع المشاريع */}
-      <section className="container mx-auto px-4 py-12 text-center">
+      <section className="cv-auto container mx-auto px-4 py-12 text-center">
         <h2 className="text-3xl font-black leading-tight md:text-5xl">
           بيع مشاريعك مباشرة بـ <span className="text-gradient-gold">فودافون كاش</span>
         </h2>
@@ -746,7 +746,7 @@ function Landing() {
       </section>
 
       {/* Main Grid */}
-      <section className="container mx-auto px-4 pb-10">
+      <section className="cv-auto container mx-auto px-4 pb-10">
         <div className="grid gap-4 md:grid-cols-2">
           <Link to="/audio" className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-gold">
             <Music className="h-10 w-10 text-gold" />
@@ -1029,7 +1029,7 @@ function Landing() {
       </section>
 
       {/* تخمين الشخصية */}
-      <section className="container mx-auto px-4 pb-6">
+      <section className="cv-auto container mx-auto px-4 pb-6">
         <Link to="/guess-character" className="block rounded-3xl border-2 border-red-500/70 bg-gradient-to-br from-red-500/15 to-amber-500/10 p-6 text-center shadow-card transition-transform hover:scale-[1.01]">
           <span className="text-4xl">🕵️</span>
           <h2 className="mt-2 text-2xl font-black text-red-500">تخمين الشخصية</h2>
@@ -1045,7 +1045,7 @@ function Landing() {
       <TicTacToeSection />
 
       {/* Quick info */}
-      <section className="container mx-auto px-4 py-8">
+      <section className="cv-auto container mx-auto px-4 py-8">
         <div className="grid gap-4 md:grid-cols-3">
           {[
             { icon: Upload, title: "ارفع مشروعك", desc: "فيديو حتى دقيقتين (مجاني) أو 30 دقيقة (Pro)" },
@@ -1062,7 +1062,7 @@ function Landing() {
       </section>
 
       {/* نبذة + سياسة الاستخدام + بنود الخدمة */}
-      <section className="container mx-auto px-4 pb-10">
+      <section className="cv-auto container mx-auto px-4 pb-10">
         <div className="grid gap-4 md:grid-cols-3">
           <article className="rounded-2xl border border-border bg-card p-5 shadow-card">
             <h2 className="text-lg font-black text-gradient-gold">نبذة عن انمي فورج Anime Forge</h2>

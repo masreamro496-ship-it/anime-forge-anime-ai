@@ -1082,6 +1082,58 @@ export type Database = {
         }
         Relationships: []
       }
+      lv_purchase_requests: {
+        Row: {
+          admin_note: string | null
+          amount_egp: number
+          created_at: string
+          credits: number
+          email: string | null
+          id: string
+          kind: string
+          method: string
+          proof_path: string
+          reviewed_at: string | null
+          spins: number
+          status: string
+          transaction_number: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          amount_egp: number
+          created_at?: string
+          credits?: number
+          email?: string | null
+          id?: string
+          kind: string
+          method: string
+          proof_path: string
+          reviewed_at?: string | null
+          spins?: number
+          status?: string
+          transaction_number: string
+          user_id: string
+        }
+        Update: {
+          admin_note?: string | null
+          amount_egp?: number
+          created_at?: string
+          credits?: number
+          email?: string | null
+          id?: string
+          kind?: string
+          method?: string
+          proof_path?: string
+          reviewed_at?: string | null
+          spins?: number
+          status?: string
+          transaction_number?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       lv_ranks: {
         Row: {
           email: string | null
@@ -2417,6 +2469,10 @@ export type Database = {
         Returns: number
       }
       lv_free_trial: { Args: { _key: string; _uid: string }; Returns: Json }
+      lv_review_purchase: {
+        Args: { _approve: boolean; _id: string; _note: string }
+        Returns: Json
+      }
       lv_review_task: {
         Args: { _approve: boolean; _id: string }
         Returns: Json

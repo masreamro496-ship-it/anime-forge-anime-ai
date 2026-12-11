@@ -78,6 +78,13 @@
       "when": 1796866397243,
       "tag": "0010_mark_reserved_generation_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796953220587,
+      "tag": "0011_lv_purchase_requests",
+      "breakpoints": true
     }
   ]
 }

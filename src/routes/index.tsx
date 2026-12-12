@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useState } from "react";
 import {
@@ -228,6 +228,64 @@ function getTimeLeft() {
   };
 }
 
+/* 🔐 دخول الأدمن — كلمة السر بتتفحص في الداتابيز (ملف ramadan.sql) مش في كود الموقع */
+function RamadanAdminLogin() {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function handleSubmit(event: { preventDefault: () => void }) {
+    event.preventDefault();
+    if (!password || busy) return;
+    setBusy(true);
+    setError("");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error: rpcError } = await (supabase as any).rpc("ramadan_status", { p_password: password });
+    setBusy(false);
+    if (rpcError) return setError("حصلت مشكلة في الاتصال، جرّب تاني");
+    if (!data?.admin) return setError("كلمة السر غلط");
+    try {
+      sessionStorage.setItem("af_ramadan_admin", password);
+    } catch {
+      return setError("المتصفح مانع حفظ الدخول، جرّب من غير وضع التصفح الخفي");
+    }
+    navigate({ to: "/ramadan" });
+  }
+
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="mx-auto inline-flex items-center gap-2 rounded-2xl border-2 border-gold bg-gold/10 px-6 py-2.5 text-sm font-black text-gold transition-transform hover:scale-[1.03]"
+      >
+        <Shield className="h-4 w-4" /> دخول أدمن
+      </button>
+
+      {open && (
+        <form onSubmit={handleSubmit} className="mx-auto mt-3 flex max-w-xs items-center gap-2">
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="كلمة السر"
+            aria-label="كلمة سر الأدمن"
+            autoFocus
+            className="min-w-0 flex-1 rounded-xl border border-gold/50 bg-background px-3 py-2 text-sm"
+          />
+          <Button type="submit" disabled={busy} className="bg-gradient-gold font-black text-gold-foreground">
+            {busy ? "..." : "دخول"}
+          </Button>
+        </form>
+      )}
+      {error && <p role="alert" className="mt-2 text-xs font-bold text-red-400">{error}</p>}
+    </div>
+  );
+}
+
 function RamadanUpdateSection() {
   const [showSoon, setShowSoon] = useState(false);
   // نبدأ بـ null عشان نتجنب اختلاف الـ SSR عن المتصفح (hydration)
@@ -258,10 +316,24 @@ function RamadanUpdateSection() {
           تحديث رمضان 2026
         </button>
 
-        {showSoon && (
+        {showSoon && !timeLeft?.finished && (
           <p aria-live="polite" className="mt-4 text-2xl font-black text-gradient-gold animate-pulse">
             قريباً 🌙
           </p>
+        )}
+
+        {/* قبل رمضان: دخول أدمن — بعد ما العداد يخلص: دخول كلاعب للكل */}
+        {timeLeft?.finished ? (
+          <div className="mt-3">
+            <Link
+              to="/ramadan"
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-gold px-8 py-3 text-base font-black text-gold-foreground shadow-gold transition-transform hover:scale-[1.03]"
+            >
+              <Gamepad2 className="h-5 w-5" /> دخول كلاعب
+            </Link>
+          </div>
+        ) : (
+          <RamadanAdminLogin />
         )}
 
         <p className="mt-4 text-sm font-bold text-foreground">
@@ -1108,4 +1180,4 @@ function Landing() {
       </footer>
     </div>
   );
-}
+            }

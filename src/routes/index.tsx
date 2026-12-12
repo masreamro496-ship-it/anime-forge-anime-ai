@@ -228,26 +228,20 @@ function getTimeLeft() {
   };
 }
 
-/* 🔐 دخول الأدمن — كلمة السر بتتفحص في الداتابيز (ملف ramadan.sql) مش في كود الموقع */
+/* 🔐 دخول الأدمن — مؤقتاً من غير قاعدة بيانات (كلمة السر في الكود) */
+const RAMADAN_ADMIN_PASSWORD = "hhnow";
+
 function RamadanAdminLogin() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
 
-  async function handleSubmit(event: { preventDefault: () => void }) {
+  function handleSubmit(event: { preventDefault: () => void }) {
     event.preventDefault();
-    if (!password || busy) return;
-    setBusy(true);
-    setError("");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error: rpcError } = await (supabase as any).rpc("ramadan_status", { p_password: password });
-    setBusy(false);
-    if (rpcError) return setError("حصلت مشكلة في الاتصال، جرّب تاني");
-    if (!data?.admin) return setError("كلمة السر غلط");
+    if (password.trim().toLowerCase() !== RAMADAN_ADMIN_PASSWORD) return setError("كلمة السر غلط");
     try {
-      sessionStorage.setItem("af_ramadan_admin", password);
+      sessionStorage.setItem("af_ramadan_admin", "1");
     } catch {
       return setError("المتصفح مانع حفظ الدخول، جرّب من غير وضع التصفح الخفي");
     }
@@ -276,8 +270,8 @@ function RamadanAdminLogin() {
             autoFocus
             className="min-w-0 flex-1 rounded-xl border border-gold/50 bg-background px-3 py-2 text-sm"
           />
-          <Button type="submit" disabled={busy} className="bg-gradient-gold font-black text-gold-foreground">
-            {busy ? "..." : "دخول"}
+          <Button type="submit" className="bg-gradient-gold font-black text-gold-foreground">
+            دخول
           </Button>
         </form>
       )}
@@ -1180,4 +1174,4 @@ function Landing() {
       </footer>
     </div>
   );
-            }
+  }

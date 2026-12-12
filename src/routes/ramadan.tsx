@@ -1,8 +1,6 @@
 // المسار: src/routes/ramadan.tsx
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export const Route = createFileRoute("/ramadan")({
   head: () => ({
@@ -11,8 +9,8 @@ export const Route = createFileRoute("/ramadan")({
   component: RamadanPage,
 });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+// غيّر التاريخ هنا وفي index.tsx
+const RAMADAN_START = new Date("2027-02-08T00:00:00+02:00").getTime();
 
 const CARD = "rounded-3xl border-2 border-gold/60 bg-card p-5 shadow-card";
 const GOLD_BTN =
@@ -106,87 +104,89 @@ const CATEGORIES = [
   { id: "general", label: "معلومات عامة", icon: "🌍" },
 ];
 
-type Question = { id: number; question: string; options: string[] };
-type Verdict = {
-  correct: boolean;
-  answer: string;
-  credits: number;
-  applied: boolean;
-  trial: boolean;
-  capped: boolean;
-};
+// [القسم، السؤال، الإجابة الصح، إجابة غلط، غلط، غلط]
+const BANK: string[][] = [
+  ["prophet", "في أي عام وُلد النبي محمد ﷺ؟", "عام الفيل", "عام الحزن", "عام الفتح", "عام الرمادة"],
+  ["prophet", "ما اسم والد النبي ﷺ؟", "عبد الله", "أبو طالب", "عبد المطلب", "العباس"],
+  ["prophet", "ما اسم أم النبي ﷺ؟", "آمنة بنت وهب", "حليمة السعدية", "فاطمة بنت أسد", "خديجة بنت خويلد"],
+  ["prophet", "من أول زوجات النبي ﷺ؟", "خديجة بنت خويلد", "عائشة بنت أبي بكر", "حفصة بنت عمر", "سودة بنت زمعة"],
+  ["prophet", "في أي غار نزل الوحي على النبي ﷺ أول مرة؟", "غار حراء", "غار ثور", "غار أحد", "غار الكهف"],
+  ["prophet", "من رافق النبي ﷺ في الهجرة؟", "أبو بكر الصديق", "عمر بن الخطاب", "عثمان بن عفان", "علي بن أبي طالب"],
+  ["prophet", "في أي غار اختبأ النبي ﷺ أثناء الهجرة؟", "غار ثور", "غار حراء", "غار أحد", "غار بدر"],
+  ["prophet", "كم كان عمر النبي ﷺ عند نزول الوحي؟", "40 سنة", "25 سنة", "33 سنة", "50 سنة"],
+  ["prophet", "بماذا لُقّب النبي ﷺ قبل البعثة؟", "الصادق الأمين", "الفاروق", "ذو النورين", "سيف الله"],
+  ["prophet", "من هو مؤذن الرسول ﷺ المشهور؟", "بلال بن رباح", "خالد بن الوليد", "أنس بن مالك", "سلمان الفارسي"],
+  ["quran", "كم عدد سور القرآن الكريم؟", "114", "110", "120", "99"],
+  ["quran", "ما أطول سورة في القرآن؟", "البقرة", "آل عمران", "النساء", "الأعراف"],
+  ["quran", "ما أقصر سورة في القرآن؟", "الكوثر", "الإخلاص", "العصر", "الناس"],
+  ["quran", "ما السورة التي لا تبدأ بالبسملة؟", "التوبة", "الأنفال", "يونس", "النمل"],
+  ["quran", "ما السورة التي وردت فيها البسملة مرتين؟", "النمل", "النحل", "التوبة", "الفاتحة"],
+  ["quran", "ما أول كلمة نزلت من القرآن؟", "اقرأ", "قل", "الحمد", "بسم"],
+  ["quran", "كم عدد أجزاء القرآن الكريم؟", "30", "20", "40", "60"],
+  ["quran", "في أي سورة توجد آية الكرسي؟", "البقرة", "آل عمران", "الكهف", "يس"],
+  ["quran", "أي سورة تعدل ثلث القرآن؟", "الإخلاص", "الفلق", "الفاتحة", "الملك"],
+  ["quran", "ما السورة المسماة باسم امرأة؟", "مريم", "النمل", "النور", "الإنسان"],
+  ["prophets", "من النبي الذي ابتلعه الحوت؟", "يونس عليه السلام", "يوسف عليه السلام", "نوح عليه السلام", "هود عليه السلام"],
+  ["prophets", "من النبي الذي صنع السفينة؟", "نوح عليه السلام", "إبراهيم عليه السلام", "لوط عليه السلام", "صالح عليه السلام"],
+  ["prophets", "من النبي الملقب بكليم الله؟", "موسى عليه السلام", "عيسى عليه السلام", "آدم عليه السلام", "يحيى عليه السلام"],
+  ["prophets", "من النبي الملقب بخليل الله؟", "إبراهيم عليه السلام", "إسحاق عليه السلام", "يعقوب عليه السلام", "زكريا عليه السلام"],
+  ["prophets", "من النبي الذي عُلّم منطق الطير؟", "سليمان عليه السلام", "أيوب عليه السلام", "إدريس عليه السلام", "شعيب عليه السلام"],
+  ["prophets", "من النبي المشهور بالصبر على المرض؟", "أيوب عليه السلام", "يونس عليه السلام", "هارون عليه السلام", "إلياس عليه السلام"],
+  ["prophets", "من هو أبو البشر؟", "آدم عليه السلام", "نوح عليه السلام", "إبراهيم عليه السلام", "شيث"],
+  ["prophets", "من النبي الذي ألان الله له الحديد؟", "داود عليه السلام", "سليمان عليه السلام", "موسى عليه السلام", "ذو الكفل"],
+  ["prophets", "من النبي الذي ألقاه إخوته في البئر؟", "يوسف عليه السلام", "إسماعيل عليه السلام", "يعقوب عليه السلام", "اليسع عليه السلام"],
+  ["prophets", "من ساعد إبراهيم عليه السلام في رفع قواعد الكعبة؟", "إسماعيل عليه السلام", "إسحاق عليه السلام", "لوط عليه السلام", "يعقوب عليه السلام"],
+  ["ramadan", "ما ترتيب شهر رمضان في السنة الهجرية؟", "التاسع", "السابع", "الثامن", "العاشر"],
+  ["ramadan", "ما اسم باب الجنة المخصص للصائمين؟", "الريان", "الفردوس", "السلام", "النعيم"],
+  ["ramadan", "ما الوجبة التي يأكلها الصائم قبل الفجر؟", "السحور", "الإفطار", "الغداء", "العشاء"],
+  ["ramadan", "ما الزكاة التي تُخرج قبل صلاة عيد الفطر؟", "زكاة الفطر", "زكاة المال", "زكاة الزروع", "زكاة الأنعام"],
+  ["ramadan", "ما الصلاة المعروفة في ليالي رمضان بعد العشاء؟", "التراويح", "الضحى", "الاستسقاء", "الكسوف"],
+  ["ramadan", "أي غزوة حدثت في 17 رمضان سنة 2 هـ؟", "بدر", "أحد", "الخندق", "تبوك"],
+  ["ramadan", "ليلة القدر خير من ...؟", "ألف شهر", "ألف يوم", "مئة شهر", "ألف سنة"],
+  ["ramadan", "ما الشهر الذي يأتي بعد رمضان؟", "شوال", "شعبان", "رجب", "ذو القعدة"],
+  ["ramadan", "في أي شهر كان فتح مكة؟", "رمضان", "شوال", "محرم", "ذو الحجة"],
+  ["ramadan", "ما العيد الذي يأتي بعد رمضان؟", "عيد الفطر", "عيد الأضحى", "يوم عرفة", "عاشوراء"],
+  ["anime", "ما اسم بطل أنمي ون بيس؟", "لوفي", "زورو", "سانجي", "إيس"],
+  ["anime", "ما اسم الثعلب ذي الذيول التسعة داخل ناروتو؟", "كوراما", "شوكاكو", "غيوكي", "ماتاتابي"],
+  ["anime", "ما اسم المحقق الذي يطارد كيرا في مذكرة الموت؟", "L", "ريوك", "ميسا", "كونان"],
+  ["anime", "من بطل أنمي دراغون بول؟", "غوكو", "فيجيتا", "بيكولو", "ترانكس"],
+  ["anime", "من بطل أنمي قاتل الشياطين؟", "تانجيرو", "زينيتسو", "إينوسكي", "غيو"],
+  ["anime", "من معلم الفريق السابع في ناروتو؟", "كاكاشي", "جيرايا", "إيروكا", "غاي"],
+  ["anime", "من بطل أنمي هجوم العمالقة؟", "إيرين", "ليفاي", "أرمين", "راينر"],
+  ["anime", "ما الرياضة في أنمي هايكيو؟", "الكرة الطائرة", "كرة السلة", "كرة القدم", "التنس"],
+  ["anime", "من بطل أنمي بليتش؟", "إيتشيغو", "رينجي", "أيزن", "إيشيدا"],
+  ["anime", "ما اسم بطل أنمي القناص (Hunter x Hunter)؟", "غون", "كيلوا", "كورابيكا", "ليوريو"],
+  ["general", "ما أكبر كوكب في المجموعة الشمسية؟", "المشتري", "زحل", "الأرض", "نبتون"],
+  ["general", "ما عاصمة اليابان؟", "طوكيو", "كيوتو", "أوساكا", "سيول"],
+  ["general", "كم عدد قارات العالم؟", "7", "5", "6", "8"],
+  ["general", "ما أكبر محيط في العالم؟", "الهادئ", "الأطلسي", "الهندي", "المتجمد الشمالي"],
+  ["general", "ما الحيوان الملقب بسفينة الصحراء؟", "الجمل", "الحصان", "الفيل", "الحمار"],
+  ["general", "ما الغاز الذي نحتاجه في التنفس؟", "الأكسجين", "النيتروجين", "الهيدروجين", "الهيليوم"],
+  ["general", "كم عدد أيام السنة الكبيسة؟", "366", "365", "364", "360"],
+  ["general", "ما أسرع حيوان بري؟", "الفهد", "الأسد", "الغزال", "الحصان"],
+  ["general", "كم عدد أضلاع الشكل السداسي؟", "6", "5", "7", "8"],
+  ["general", "ما عاصمة مصر؟", "القاهرة", "الإسكندرية", "الجيزة", "أسوان"],
+];
 
-function Quiz({ password, trial }: { password: string | null; trial: boolean }) {
-  const { user } = useAuth();
+type Question = { question: string; answer: string; options: string[] };
+
+function Quiz() {
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [category, setCategory] = useState("");
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState("");
-  const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [score, setScore] = useState({ correct: 0, credits: 0 });
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [score, setScore] = useState(0);
 
-  if (!user && !trial) {
-    return (
-      <div className={`${CARD} text-center`}>
-        <p className="mb-4 font-black">سجّل دخولك عشان تجاوب وتكسب هدايا الكريديت 🎁</p>
-        <Link to="/login" search={{ redirect: "/ramadan" }} className={`${GOLD_BTN} inline-block`}>
-          تسجيل الدخول
-        </Link>
-      </div>
-    );
-  }
-
-  async function start(id: string) {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    const { data, error: rpcError } = await db.rpc("ramadan_get_questions", {
-      p_category: id,
-      p_password: password,
-    });
-    setBusy(false);
-    if (rpcError) return setError("مقدرناش نجيب الأسئلة، جرّب تاني");
-    if (!data?.length) return setError("خلّصت كل أسئلة القسم ده 👏 اختار قسم تاني");
+  function start(id: string) {
+    const list = shuffle(BANK.filter((row) => row[0] === id))
+      .slice(0, 5)
+      .map(([, question, answer, ...wrong]) => ({ question, answer, options: shuffle([answer, ...wrong]) }));
     setCategory(id);
-    setQuestions((data as Question[]).map((q) => ({ ...q, options: shuffle(q.options) })));
+    setQuestions(list);
     setIndex(0);
     setPicked("");
-    setVerdict(null);
-    setScore({ correct: 0, credits: 0 });
+    setScore(0);
   }
-
-  async function choose(question: Question, choice: string) {
-    if (picked || busy) return;
-    setPicked(choice);
-    setBusy(true);
-    setError("");
-    const { data, error: rpcError } = await db.rpc("ramadan_answer", {
-      p_question_id: question.id,
-      p_choice: choice,
-      p_password: password,
-    });
-    setBusy(false);
-    if (rpcError) {
-      if (String(rpcError.message).includes("already_answered")) {
-        setError("السؤال ده اتجاوب قبل كده");
-        setIndex((i) => i + 1);
-      } else {
-        setError("الإجابة ما وصلتش، اختار تاني");
-      }
-      setPicked("");
-      return;
-    }
-    const result = data as Verdict;
-    setVerdict(result);
-    setScore((s) => ({
-      correct: s.correct + (result.correct ? 1 : 0),
-      credits: s.credits + result.credits,
-    }));
-  }
-
-  const current = questions?.[index];
 
   if (!questions) {
     return (
@@ -197,7 +197,6 @@ function Quiz({ password, trial }: { password: string | null; trial: boolean }) 
             <button
               key={c.id}
               type="button"
-              disabled={busy}
               onClick={() => start(c.id)}
               className="rounded-2xl border border-gold/40 bg-background/40 p-4 font-black hover:border-gold"
             >
@@ -206,21 +205,20 @@ function Quiz({ password, trial }: { password: string | null; trial: boolean }) 
             </button>
           ))}
         </div>
-        {error && <p role="alert" className="mt-3 text-center text-sm font-bold text-gold">{error}</p>}
       </div>
     );
   }
+
+  const current = questions[index];
 
   if (!current) {
     return (
       <div className={`${CARD} text-center`}>
         <p className="text-5xl">🎉</p>
         <p className="mt-2 text-xl font-black">
-          جاوبت صح {score.correct} من {questions.length}
+          جاوبت صح {score} من {questions.length}
         </p>
-        <p className="mt-1 text-gold font-black">
-          {trial ? "وضع تجربة — مفيش كريديت" : `هديتك: ${score.credits} كريديت 🎁`}
-        </p>
+        <p className="mt-1 text-gold font-black">هدايا الكريديت قريباً 🎁</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <button type="button" className={GOLD_BTN} onClick={() => start(category)}>
             أسئلة تانية
@@ -242,15 +240,17 @@ function Quiz({ password, trial }: { password: string | null; trial: boolean }) 
       <div className="mt-4 grid gap-2">
         {current.options.map((option) => {
           let tone = "border-border bg-background/40 hover:border-gold";
-          if (verdict && option === verdict.answer) tone = "border-emerald-500 bg-emerald-500/20";
-          else if (verdict && option === picked) tone = "border-red-500 bg-red-500/20";
-          else if (option === picked) tone = "border-gold bg-gold/10";
+          if (picked && option === current.answer) tone = "border-emerald-500 bg-emerald-500/20";
+          else if (option === picked) tone = "border-red-500 bg-red-500/20";
           return (
             <button
               key={option}
               type="button"
               disabled={Boolean(picked)}
-              onClick={() => choose(current, option)}
+              onClick={() => {
+                setPicked(option);
+                if (option === current.answer) setScore((s) => s + 1);
+              }}
               className={`rounded-xl border-2 px-4 py-3 text-right text-sm font-bold ${tone}`}
             >
               {option}
@@ -258,23 +258,15 @@ function Quiz({ password, trial }: { password: string | null; trial: boolean }) 
           );
         })}
       </div>
-      {error && <p role="alert" className="mt-3 text-sm font-bold text-red-400">{error}</p>}
-      {verdict && (
+      {picked && (
         <div className="mt-4 text-center" aria-live="polite">
-          <p className="font-black">
-            {!verdict.correct && "معلش، الإجابة الصح بالأخضر"}
-            {verdict.correct && verdict.trial && "إجابة صح ✅"}
-            {verdict.correct && verdict.capped && "صح ✅ — وصلت لأقصى هدايا النهارده، ارجع بكرة"}
-            {verdict.correct && verdict.credits > 0 && verdict.applied && `صح! كسبت ${verdict.credits} كريديت 🎁`}
-            {verdict.correct && verdict.credits > 0 && !verdict.applied && `صح! هديتك (${verdict.credits} كريديت) اتسجلت وهتتضاف لرصيدك 🎁`}
-          </p>
+          <p className="font-black">{picked === current.answer ? "إجابة صح ✅" : "معلش، الإجابة الصح بالأخضر"}</p>
           <button
             type="button"
             className={`${GOLD_BTN} mt-3`}
             onClick={() => {
               setIndex((i) => i + 1);
               setPicked("");
-              setVerdict(null);
             }}
           >
             التالي
@@ -518,7 +510,7 @@ function Songs() {
 
 /* ====================== الصفحة ====================== */
 
-type Access = { open: boolean; admin: boolean; startsAt: number; password: string | null };
+type Access = "loading" | "open" | "admin" | "locked";
 
 function Shell({ children }: { children: ReactNode }) {
   return (
@@ -532,7 +524,7 @@ function Shell({ children }: { children: ReactNode }) {
         <header className="py-4 text-center">
           <p className="text-5xl" aria-hidden="true">🌙</p>
           <h1 className="mt-2 text-3xl font-black text-gradient-gold">ليالي رمضان في انمي فورج</h1>
-          <p className="mt-1 text-sm text-muted-foreground">رمضان كريم ✨ العب، اسمع، جاوب، واكسب هدايا</p>
+          <p className="mt-1 text-sm text-muted-foreground">رمضان كريم ✨ العب، اسمع، وجاوب</p>
         </header>
         {children}
       </div>
@@ -541,64 +533,37 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function RamadanPage() {
-  const [access, setAccess] = useState<Access | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [access, setAccess] = useState<Access>("loading");
   const [now, setNow] = useState(0);
   const [tab, setTab] = useState<"quiz" | "games" | "songs">("quiz");
 
-  const check = useCallback(async () => {
-    let password: string | null = null;
+  useEffect(() => {
+    let admin = false;
     try {
-      password = sessionStorage.getItem("af_ramadan_admin");
+      admin = sessionStorage.getItem("af_ramadan_admin") === "1";
     } catch {
       /* التخزين مقفول */
     }
-    const { data, error } = await db.rpc("ramadan_status", { p_password: password });
-    if (error || !data) return setFailed(true);
-    setFailed(false);
-    setAccess({
-      open: data.open,
-      admin: data.admin,
-      startsAt: new Date(data.starts_at).getTime(),
-      password: data.admin ? password : null,
-    });
+    function tick() {
+      const time = Date.now();
+      setNow(time);
+      setAccess(time >= RAMADAN_START ? "open" : admin ? "admin" : "locked");
+    }
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    check();
-  }, [check]);
-
-  // عداد صفحة القفل — أول ما يخلص نسأل السيرفر تاني
-  const locked = access !== null && !access.open && !access.admin;
-  useEffect(() => {
-    if (!access || !locked) return;
-    setNow(Date.now());
-    let ticks = 0;
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-      ticks += 1;
-      if (Date.now() >= access.startsAt && ticks % 10 === 0) check();
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [locked, access, check]);
-
-  if (!access) {
+  if (access === "loading") {
     return (
       <Shell>
-        <div className="text-center">
-          <p className="font-bold">{failed ? "مقدرناش نفتح الصفحة دلوقتي" : "بنولّع الفوانيس... 🏮"}</p>
-          {failed && (
-            <button type="button" className={`${GOLD_BTN} mt-3`} onClick={check}>
-              جرّب تاني
-            </button>
-          )}
-        </div>
+        <p className="text-center font-bold">بنولّع الفوانيس... 🏮</p>
       </Shell>
     );
   }
 
-  if (locked) {
-    const left = Math.max(0, Math.floor((access.startsAt - (now || Date.now())) / 1000));
+  if (access === "locked") {
+    const left = Math.max(0, Math.floor((RAMADAN_START - now) / 1000));
     return (
       <Shell>
         <div className={`${CARD} text-center`}>
@@ -612,18 +577,17 @@ function RamadanPage() {
     );
   }
 
-  const trial = !access.open;
   const tabs = [
-    { id: "quiz", label: "🎁 المسابقة" },
+    { id: "quiz", label: "❓ المسابقة" },
     { id: "games", label: "🎮 الألعاب" },
     { id: "songs", label: "🎵 الأغاني" },
   ] as const;
 
   return (
     <Shell>
-      {trial && (
+      {access === "admin" && (
         <p className="mb-4 rounded-2xl border border-gold bg-gold/10 px-4 py-2 text-center text-xs font-black text-gold">
-          🛠️ وضع تجربة الأدمن — اللاعبين لسه مش شايفين الصفحة، ومفيش كريديت بيتضاف
+          🛠️ وضع تجربة الأدمن — اللاعبين لسه مش شايفين الصفحة
         </p>
       )}
       <nav className="mb-4 grid grid-cols-3 gap-2">
@@ -641,7 +605,7 @@ function RamadanPage() {
       </nav>
       {/* المسابقة بتفضل موجودة عشان ما تضيعش لو غيّرت التاب */}
       <div hidden={tab !== "quiz"}>
-        <Quiz password={access.password} trial={trial} />
+        <Quiz />
       </div>
       {tab === "games" && (
         <div className="grid gap-4">

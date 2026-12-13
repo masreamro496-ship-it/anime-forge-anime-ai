@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { lovableDb } from "@/lib/wallet.server";
 
-// كل الاتصال بالداتابيز هنا بصلاحية السيرفر (Lovable Cloud)
+// كل الاتصال بالداتابيز هنا عبر Lovable Cloud بمعالج keyedFetch الصحيح
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabaseAdmin as any;
+function getDb(): any {
+  return lovableDb();
+}
 
 const REQUESTS_TABLE = "lv_purchase_requests";
 const PROOF_BUCKET = "payment-proofs";
@@ -109,6 +111,7 @@ function base64ToUint8Array(base64: string): Uint8Array {
 async function resolveProofUrl(value: string | null): Promise<string | null> {
   if (!value) return null;
   if (/^https?:\/\//i.test(value)) return value;
+  const db = getDb();
   const path = value.replace(new RegExp(`^${PROOF_BUCKET}/`), "");
   const { data } = await db.storage.from(PROOF_BUCKET).createSignedUrl(path, 3600);
   return (data?.signedUrl as string | undefined) ?? null;
@@ -152,6 +155,7 @@ export const submitCreditPurchaseRequest = createServerFn({ method: "POST" })
       throw new Error("حجم الصورة غير صالح (الحد الأقصى 5MB).");
     }
 
+    const db = getDb();
     const ext = (data.fileType.split("/")[1] || "jpg").replace(/[^a-z0-9]/gi, "").toLowerCase() || "jpg";
     const proofPath = `${userId}/${Date.now()}.${ext}`;
     const amountEgp = (credits / CREDITS_STEP) * PRICE_PER_STEP_EGP;
@@ -203,6 +207,7 @@ export const adminCountPending = createServerFn({ method: "POST" })
   .inputValidator((d: { password: string }) => d)
   .handler(async ({ data }) => {
     assertAdmin(data.password);
+    const db = getDb();
     const { count, error } = await db
       .from(REQUESTS_TABLE)
       .select("id", { count: "exact", head: true })
@@ -223,6 +228,7 @@ export const adminListRequests = createServerFn({ method: "POST" })
       throw new Error("حالة غير صالحة");
     }
 
+    const db = getDb();
     const { data: rows, error } = await db
       .from(REQUESTS_TABLE)
       .select("*")
@@ -269,6 +275,7 @@ export const adminReviewRequest = createServerFn({ method: "POST" })
     if (!data.requestId) throw new Error("طلب غير صالح");
     if (typeof data.approve !== "boolean") throw new Error("قرار غير صالح");
 
+    const db = getDb();
     const { error } = await db.rpc(REVIEW_FUNCTION, {
       p_request_id: data.requestId,
       p_approve: data.approve,

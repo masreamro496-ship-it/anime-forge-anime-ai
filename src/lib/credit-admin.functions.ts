@@ -1,13 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-// كل الاتصال بالداتابيز هنا بصلاحية السيرفر (القاعدة الأولى)
+// كل الاتصال بالداتابيز هنا بصلاحية السيرفر (Lovable Cloud)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabaseAdmin as any;
 
 const REQUESTS_TABLE = "lv_purchase_requests";
 const PROOF_BUCKET = "payment-proofs";
 const REVIEW_FUNCTION = "lv_review_purchase";
+
+const CREDITS_STEP = 50;
+const PRICE_PER_STEP_EGP = 10;
+const MAX_CREDITS = 5000;
+const MAX_PROOF_SIZE = 5 * 1024 * 1024; // 5MB
 
 export type RequestStatus = "pending" | "approved" | "rejected";
 
@@ -23,6 +28,16 @@ export type AdminRequest = {
   status: string;
   admin_note: string | null;
   created_at: string | null;
+};
+
+export type SubmitPurchaseInput = {
+  userId: string;
+  userEmail: string | null;
+  credits: number;
+  method: "vodafone_cash" | "we_pay";
+  transactionNumber: string;
+  fileBase64: string;
+  fileType: string;
 };
 
 /* ---------- كلمة سر الأدمن (بتتفحص على السيرفر بس) ---------- */
@@ -45,8 +60,6 @@ function assertAdmin(password: unknown) {
     throw new Error("محاولات غلط كتير، استنى دقيقة وجرّب تاني");
   }
 
-  // الكلمة الافتراضية hhnow — تقدر تغيّرها من غير تعديل الكود
-  // بإضافة سر اسمه ADMIN_PANEL_PASSWORD في إعدادات المشروع
   const expected = (process.env.ADMIN_PANEL_PASSWORD || "hhnow").trim().toLowerCase();
   const given = typeof password === "string" ? password.trim().toLowerCase() : "";
 
@@ -83,6 +96,16 @@ function toNum(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function base64ToUint8Array(base64: string): Uint8Array {
+  const clean = base64.includes(",") ? base64.split(",")[1] : base64;
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
 async function resolveProofUrl(value: string | null): Promise<string | null> {
   if (!value) return null;
   if (/^https?:\/\//i.test(value)) return value;
@@ -91,7 +114,81 @@ async function resolveProofUrl(value: string | null): Promise<string | null> {
   return (data?.signedUrl as string | undefined) ?? null;
 }
 
-/* ---------- الدوال ---------- */
+/* ---------- دوال المستخدمين (إرسال طلب شراء كريديت) ---------- */
+
+export const submitCreditPurchaseRequest = createServerFn({ method: "POST" })
+  .inputValidator((d: SubmitPurchaseInput) => d)
+  .handler(async ({ data }) => {
+    const userId = typeof data.userId === "string" ? data.userId.trim() : "";
+    if (!userId) {
+      throw new Error("لازم تسجّل دخولك الأول.");
+    }
+
+    const credits = Number(data.credits);
+    if (
+      !Number.isInteger(credits) ||
+      credits < CREDITS_STEP ||
+      credits > MAX_CREDITS ||
+      credits % CREDITS_STEP !== 0
+    ) {
+      throw new Error(`عدد الكريديت لازم يكون من مضاعفات ${CREDITS_STEP}.`);
+    }
+
+    if (data.method !== "vodafone_cash" && data.method !== "we_pay") {
+      throw new Error("طريقة الدفع غير صحيحة.");
+    }
+
+    const txn = typeof data.transactionNumber === "string" ? data.transactionNumber.trim() : "";
+    if (txn.length < 4 || txn.length > 40) {
+      throw new Error("اكتب رقم العملية صح (من 4 إلى 40 حرف/رقم).");
+    }
+
+    if (!data.fileBase64 || !data.fileType || !data.fileType.startsWith("image/")) {
+      throw new Error("لازم ترفع صورة التحويل.");
+    }
+
+    const fileBytes = base64ToUint8Array(data.fileBase64);
+    if (fileBytes.byteLength === 0 || fileBytes.byteLength > MAX_PROOF_SIZE) {
+      throw new Error("حجم الصورة غير صالح (الحد الأقصى 5MB).");
+    }
+
+    const ext = (data.fileType.split("/")[1] || "jpg").replace(/[^a-z0-9]/gi, "").toLowerCase() || "jpg";
+    const proofPath = `${userId}/${Date.now()}.${ext}`;
+    const amountEgp = (credits / CREDITS_STEP) * PRICE_PER_STEP_EGP;
+
+    const { error: uploadError } = await db.storage
+      .from(PROOF_BUCKET)
+      .upload(proofPath, fileBytes, { contentType: data.fileType, upsert: false });
+
+    if (uploadError) {
+      console.error("Server upload proof failed:", uploadError);
+      throw new Error(`فشل رفع صورة الإيصال: ${uploadError.message}`);
+    }
+
+    const { error: insertError } = await db.from(REQUESTS_TABLE).insert({
+      user_id: userId,
+      user_email: data.userEmail?.trim() || null,
+      credits,
+      amount_egp: amountEgp,
+      method: data.method,
+      transaction_number: txn,
+      proof_path: proofPath,
+      status: "pending",
+    });
+
+    if (insertError) {
+      await db.storage.from(PROOF_BUCKET).remove([proofPath]);
+      if (insertError.code === "23505") {
+        throw new Error("رقم العملية ده اتسجّل قبل كده. راجع الرقم أو كلّم الإدارة.");
+      }
+      console.error("Server insert request failed:", insertError);
+      throw new Error(`فشل تسجيل الطلب: ${insertError.message}`);
+    }
+
+    return { ok: true as const };
+  });
+
+/* ---------- دوال الإدارة ---------- */
 
 // تسجيل دخول الأدمن (تحقق من كلمة السر)
 export const adminLogin = createServerFn({ method: "POST" })
@@ -172,7 +269,6 @@ export const adminReviewRequest = createServerFn({ method: "POST" })
     if (!data.requestId) throw new Error("طلب غير صالح");
     if (typeof data.approve !== "boolean") throw new Error("قرار غير صالح");
 
-    // أسماء المعاملات هنا لو الدالة عندك بتستقبل أسماء مختلفة عدّلها
     const { error } = await db.rpc(REVIEW_FUNCTION, {
       p_request_id: data.requestId,
       p_approve: data.approve,

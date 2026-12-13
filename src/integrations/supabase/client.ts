@@ -3,8 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
 
+// --- قاعدة البيانات الأولى (الأساسية) ---
 function createSupabaseClient() {
-  // تم إجبار الرابط والمفتاح الجديدين مباشرة لتجاوز أي قيم قديمة في المنصة
   const SUPABASE_URL = "https://ximllvsgpfeqmhharjin.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gjpclJMqOF6g74NMKVEM9Q_ndgM4rqX";
 
@@ -27,11 +27,44 @@ function createSupabaseClient() {
   });
 }
 
+// --- قاعدة البيانات التانية (الإضافية) ---
+function createSecondSupabaseClient() {
+  const SUPABASE_URL_2 = "https://mmuglsgykzauelqhgfjm.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY_2 = "sb_publishable_Er2IFvSAzq_3WmiL2Cjdtg_rscXK9zb";
+
+  if (!SUPABASE_URL_2 || !SUPABASE_PUBLISHABLE_KEY_2) {
+    const missing = [
+      ...(!SUPABASE_URL_2 ? ['SUPABASE_URL_2'] : []),
+      ...(!SUPABASE_PUBLISHABLE_KEY_2 ? ['SUPABASE_PUBLISHABLE_KEY_2'] : []),
+    ];
+    const message = `Missing secondary Supabase environment variable(s): ${missing.join(', ')}.`;
+    console.error(`[Supabase2] ${message}`);
+    throw new Error(message);
+  }
+
+  return createClient(SUPABASE_URL_2, SUPABASE_PUBLISHABLE_KEY_2, {
+    auth: {
+      storage: brokeredPreviewStorage(),
+      storageKey: 'sb-mmuglsgykzauelqhgfjm-auth-token',
+      persistSession: true,
+      autoRefreshToken: true,
+    }
+  });
+}
+
 let _supabase: ReturnType<typeof createSupabaseClient> | undefined;
+let _supabase2: ReturnType<typeof createSecondSupabaseClient> | undefined;
 
 export const supabase = new Proxy({} as ReturnType<typeof createSupabaseClient>, {
   get(_, prop, receiver) {
     if (!_supabase) _supabase = createSupabaseClient();
     return Reflect.get(_supabase, prop, receiver);
+  },
+});
+
+export const supabase2 = new Proxy({} as ReturnType<typeof createSecondSupabaseClient>, {
+  get(_, prop, receiver) {
+    if (!_supabase2) _supabase2 = createSecondSupabaseClient();
+    return Reflect.get(_supabase2, prop, receiver);
   },
 });

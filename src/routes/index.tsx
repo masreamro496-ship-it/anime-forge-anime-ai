@@ -745,30 +745,6 @@ function Landing() {
         </Link>
       </section>
 
-      {/* Hero — بيع المشاريع */}
-      <section className="cv-auto container mx-auto px-4 py-12 text-center">
-        <h2 className="text-3xl font-black leading-tight md:text-5xl">
-          بيع مشاريعك مباشرة بـ <span className="text-gradient-gold">فودافون كاش</span>
-        </h2>
-        <p className="mt-4 text-sm text-muted-foreground md:text-base">
-          ارفع فيديو مشروعك، ضع سعراً بالدولار، والمشتري يحوّل لك مباشرة. أنت توافق على التفعيل.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link to="/shorts" className="rounded-xl bg-gradient-gold px-6 py-3 text-sm font-black text-gold-foreground shadow-gold">
-            <DollarSign className="inline h-4 w-4" /> تصفّح المشاريع
-          </Link>
-          {user ? (
-            <Link to="/shorts/upload" className="rounded-xl border-2 border-gold bg-gold/10 px-6 py-3 text-sm font-black text-gold">
-              إنشاء مشروع جديد
-            </Link>
-          ) : (
-            <Link to="/login" search={{ redirect: "/shorts/upload" }} className="rounded-xl border-2 border-gold bg-gold/10 px-6 py-3 text-sm font-black text-gold">
-              سجّل وابدأ البيع
-            </Link>
-          )}
-        </div>
-      </section>
-
       {/* Main Grid */}
       <section className="cv-auto container mx-auto px-4 pb-10">
         <div className="grid gap-4 md:grid-cols-2">
@@ -1119,4 +1095,4 @@ function Landing() {
       </footer>
     </div>
   );
-}
+        }

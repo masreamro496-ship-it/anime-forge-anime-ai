@@ -307,3 +307,290 @@ button:has(a[href*="lovable.dev"]),
   content-visibility: auto;
   contain-intrinsic-size: auto 600px;
 }
+
+/* =====================================================================
+   🌙 ثيم رمضان — بنفسجي بالليل / ذهبي وقت المغرب / أزرق بالصباح
+   السكربت (ramadan-theme.ts) بيضيف كلاس "ramadan" على <html> أول يوم رمضان،
+   وبيحدّد الفترة في data-ramadan-phase = night | maghrib | morning
+   ===================================================================== */
+
+/* 1) الليل — بنفسجي ليلي (الوضع الأساسي) */
+html.ramadan,
+html.ramadan .studio-light {
+  color-scheme: dark;
+  --background: #14072e;
+  --foreground: #f6f0ff;
+  --card: #1f0e47;
+  --card-foreground: #f6f0ff;
+  --popover: #240f55;
+  --popover-foreground: #f6f0ff;
+  --primary: oklch(0.62 0.26 300);
+  --primary-foreground: #ffffff;
+  --secondary: #2a1363;
+  --secondary-foreground: #f6f0ff;
+  --muted: #241150;
+  --muted-foreground: #b9a6e6;
+  --accent: #34187a;
+  --accent-foreground: #e6d8ff;
+  --destructive: oklch(0.62 0.24 340);
+  --destructive-foreground: #ffffff;
+  --border: #3b2080;
+  --input: #1f0e47;
+  --ring: oklch(0.74 0.2 305);
+
+  --gold: oklch(0.62 0.26 300);
+  --gold-foreground: #ffffff;
+  --gold-soft: oklch(0.78 0.16 310);
+
+  --gradient-gold: linear-gradient(135deg, oklch(0.72 0.25 315), oklch(0.5 0.27 285));
+  --gradient-purple: linear-gradient(135deg, oklch(0.64 0.26 305), oklch(0.42 0.24 282));
+  --gradient-night:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139, 61, 255, 0.45), transparent 70%),
+    linear-gradient(180deg, #1a0838 0%, #0e0422 100%);
+  --gradient-text-gold: linear-gradient(135deg, #f3e1ff, #c08cff);
+  --gradient-text-purple: linear-gradient(135deg, #e2ccff, #9d6bff);
+  --shadow-gold: 0 10px 34px -10px color-mix(in oklab, var(--primary) 75%, transparent);
+  --shadow-purple: 0 10px 34px -10px color-mix(in oklab, var(--primary) 75%, transparent);
+  --shadow-card: 0 8px 30px -14px rgba(139, 61, 255, 0.6);
+
+  --rm-bg: #14072e;
+  --rm-fg: #f6f0ff;
+}
+
+/* 2) المغرب — أصفر داكن زي الغروب */
+html.ramadan[data-ramadan-phase="maghrib"],
+html.ramadan[data-ramadan-phase="maghrib"] .studio-light {
+  --background: #2b1805;
+  --foreground: #fff6dc;
+  --card: #3f2808;
+  --card-foreground: #fff6dc;
+  --popover: #48300b;
+  --popover-foreground: #fff6dc;
+  --primary: oklch(0.8 0.17 82);
+  --primary-foreground: #2b1805;
+  --secondary: #523609;
+  --secondary-foreground: #fff6dc;
+  --muted: #3a2507;
+  --muted-foreground: #e0bf7d;
+  --accent: #62430d;
+  --accent-foreground: #ffe9b0;
+  --destructive: oklch(0.65 0.22 30);
+  --destructive-foreground: #ffffff;
+  --border: #85590f;
+  --input: #3f2808;
+  --ring: oklch(0.88 0.15 88);
+
+  --gold: oklch(0.8 0.17 82);
+  --gold-foreground: #2b1805;
+  --gold-soft: oklch(0.9 0.12 92);
+
+  --gradient-gold: linear-gradient(135deg, oklch(0.88 0.16 92), oklch(0.74 0.17 68));
+  --gradient-purple: linear-gradient(135deg, oklch(0.62 0.15 60), oklch(0.46 0.12 50));
+  --gradient-night:
+    radial-gradient(ellipse 120% 55% at 50% 100%, rgba(255, 176, 46, 0.7), transparent 70%),
+    linear-gradient(180deg, #2b1604 0%, #5a3507 60%, #7d4c0a 100%);
+  --gradient-text-gold: linear-gradient(135deg, #fff2b8, #ffc23d);
+  --gradient-text-purple: linear-gradient(135deg, #ffe08a, #f0a020);
+  --shadow-gold: 0 10px 34px -10px rgba(255, 185, 60, 0.65);
+  --shadow-purple: 0 10px 34px -10px rgba(255, 185, 60, 0.55);
+  --shadow-card: 0 8px 30px -14px rgba(255, 170, 40, 0.5);
+
+  --rm-bg: #2b1805;
+  --rm-fg: #fff6dc;
+}
+
+/* 3) الصباح — أزرق بالكامل */
+html.ramadan[data-ramadan-phase="morning"],
+html.ramadan[data-ramadan-phase="morning"] .studio-light {
+  --background: #0a4db8;
+  --foreground: #f2f8ff;
+  --card: rgba(255, 255, 255, 0.13);
+  --card-foreground: #f2f8ff;
+  --popover: #0b3f94;
+  --popover-foreground: #f2f8ff;
+  --primary: oklch(0.82 0.13 225);
+  --primary-foreground: #04264f;
+  --secondary: rgba(255, 255, 255, 0.18);
+  --secondary-foreground: #f2f8ff;
+  --muted: rgba(255, 255, 255, 0.1);
+  --muted-foreground: #c3dcff;
+  --accent: rgba(255, 255, 255, 0.2);
+  --accent-foreground: #ffffff;
+  --destructive: oklch(0.7 0.2 20);
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.3);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #7dd3fc;
+
+  --gold: oklch(0.82 0.13 225);
+  --gold-foreground: #04264f;
+  --gold-soft: oklch(0.9 0.08 220);
+
+  --gradient-gold: linear-gradient(135deg, #9bdcff, #38bdf8);
+  --gradient-purple: linear-gradient(135deg, #1d6fe8, #0a4db8);
+  --gradient-night:
+    radial-gradient(ellipse 90% 45% at 20% 0%, rgba(255, 255, 255, 0.35), transparent 65%),
+    linear-gradient(180deg, #0b5ed0 0%, #1a85ee 55%, #52b3ff 100%);
+  --gradient-text-gold: linear-gradient(135deg, #ffffff, #bfe6ff);
+  --gradient-text-purple: linear-gradient(135deg, #e4f2ff, #8ccaff);
+  --shadow-gold: 0 10px 34px -10px rgba(125, 211, 252, 0.6);
+  --shadow-purple: 0 10px 34px -10px rgba(125, 211, 252, 0.5);
+  --shadow-card: 0 8px 30px -14px rgba(4, 38, 79, 0.55);
+
+  --rm-bg: #0a4db8;
+  --rm-fg: #f2f8ff;
+}
+
+html.ramadan .studio-light {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* 4) خلفية الصفحة */
+html.ramadan body {
+  background: var(--gradient-night);
+  background-attachment: fixed;
+  color: var(--foreground);
+}
+
+/* النص المتدرّج والأزرار الذهبية تتظبط مع كل فترة */
+html.ramadan .text-gradient-gold {
+  background: var(--gradient-text-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html.ramadan .text-gradient-purple {
+  background: var(--gradient-text-purple);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html.ramadan .bg-gradient-gold {
+  color: var(--primary-foreground);
+}
+
+/* 5) شبكة أمان: ألوان Tailwind الثابتة (برتقالي/أحمر/رمادي/أبيض) تمشي مع الفترة */
+html.ramadan {
+  --color-orange-400: color-mix(in oklab, var(--primary) 80%, white);
+  --color-orange-500: var(--primary);
+  --color-orange-600: color-mix(in oklab, var(--primary) 85%, black);
+  --color-red-500: var(--primary);
+  --color-red-600: color-mix(in oklab, var(--primary) 85%, black);
+  --color-amber-400: var(--gold-soft);
+  --color-amber-500: var(--gold);
+
+  --color-gray-50: color-mix(in oklab, var(--rm-fg) 6%, var(--rm-bg));
+  --color-gray-100: color-mix(in oklab, var(--rm-fg) 10%, var(--rm-bg));
+  --color-gray-200: color-mix(in oklab, var(--rm-fg) 20%, var(--rm-bg));
+  --color-gray-300: color-mix(in oklab, var(--rm-fg) 34%, var(--rm-bg));
+  --color-gray-400: color-mix(in oklab, var(--rm-fg) 55%, var(--rm-bg));
+  --color-gray-500: color-mix(in oklab, var(--rm-fg) 68%, var(--rm-bg));
+  --color-gray-600: color-mix(in oklab, var(--rm-fg) 80%, var(--rm-bg));
+  --color-gray-700: color-mix(in oklab, var(--rm-fg) 88%, var(--rm-bg));
+  --color-gray-800: color-mix(in oklab, var(--rm-fg) 94%, var(--rm-bg));
+  --color-gray-900: color-mix(in oklab, var(--rm-fg) 98%, var(--rm-bg));
+}
+html.ramadan .bg-white {
+  background-color: var(--card);
+}
+
+/* 6) زخرفة السماء: نجوم وهلال بالليل — شمس الغروب — شمس وغيوم بالصباح */
+html.ramadan body::before,
+html.ramadan body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+html.ramadan body::before {
+  inset: 0;
+}
+
+/* الليل */
+html.ramadan[data-ramadan-phase="night"] body::before,
+html.ramadan:not([data-ramadan-phase]) body::before {
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #f1e6ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 62%, #d9c2ff 50%, transparent 51%),
+    radial-gradient(2px 2px at 44% 30%, #f1e6ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 12%, #c4a3ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 78% 48%, #f1e6ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 78%, #d9c2ff 50%, transparent 51%),
+    radial-gradient(2px 2px at 8% 86%, #c4a3ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 55% 90%, #f1e6ff 50%, transparent 51%);
+  animation: ramadan-twinkle 4s ease-in-out infinite;
+}
+html.ramadan[data-ramadan-phase="night"] body::after,
+html.ramadan:not([data-ramadan-phase]) body::after {
+  top: 72px;
+  left: 18px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  box-shadow: inset -15px 6px 0 0 #efe2ff, 0 0 40px 2px rgba(180, 130, 255, 0.45);
+  animation: ramadan-glow 5s ease-in-out infinite;
+}
+
+/* المغرب: قرص الشمس وهو بيغرب */
+html.ramadan[data-ramadan-phase="maghrib"] body::before {
+  background-image: radial-gradient(ellipse 70% 38% at 50% 64%, rgba(255, 190, 70, 0.5), transparent 70%);
+}
+html.ramadan[data-ramadan-phase="maghrib"] body::after {
+  top: 56vh;
+  left: calc(50% - 48px);
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #ffd56b;
+  box-shadow: 0 0 70px 30px rgba(255, 170, 40, 0.6);
+  animation: ramadan-sun 6s ease-in-out infinite;
+}
+
+/* الصباح: غيوم خفيفة وشمس */
+html.ramadan[data-ramadan-phase="morning"] body::before {
+  background-image:
+    radial-gradient(ellipse 34% 7% at 78% 22%, rgba(255, 255, 255, 0.28), transparent 70%),
+    radial-gradient(ellipse 28% 6% at 22% 46%, rgba(255, 255, 255, 0.22), transparent 70%),
+    radial-gradient(ellipse 40% 8% at 70% 72%, rgba(255, 255, 255, 0.2), transparent 70%);
+}
+html.ramadan[data-ramadan-phase="morning"] body::after {
+  top: 70px;
+  left: 20px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #fff3b0;
+  box-shadow: 0 0 60px 22px rgba(255, 236, 150, 0.7);
+  animation: ramadan-sun 6s ease-in-out infinite;
+}
+
+@keyframes ramadan-twinkle {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes ramadan-glow {
+  0%, 100% { filter: brightness(0.9); }
+  50% { filter: brightness(1.25); }
+}
+@keyframes ramadan-sun {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+/* 7) وميض خفيف لحظة دخول رمضان أو تغيّر الفترة والموقع مفتوح */
+html.ramadan-reveal body {
+  animation: ramadan-reveal 1.6s ease-out;
+}
+@keyframes ramadan-reveal {
+  0% { filter: brightness(2.2) saturate(1.7); }
+  100% { filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.ramadan body::before,
+  html.ramadan body::after,
+  html.ramadan-reveal body {
+    animation: none;
+  }
+}

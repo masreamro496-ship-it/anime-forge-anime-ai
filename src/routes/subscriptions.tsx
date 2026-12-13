@@ -45,7 +45,7 @@ const PAYMENT_METHODS: { id: PaymentMethod; label: string; number: string }[] = 
 ];
 
 const PROOF_BUCKET = "payment-proofs";
-const REQUESTS_TABLE = "credit_purchase_requests";
+const REQUESTS_TABLE = "lv_purchase_requests";
 
 function SubscriptionsPage() {
   const { user } = useAuth();
@@ -126,7 +126,6 @@ function SubscriptionsPage() {
 
     setSubmitting(true);
 
-    // الجداول الجديدة مش في types الـ Supabase الحالية لحد ما تتولّد من جديد
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db = supabase as any;
 
@@ -151,7 +150,6 @@ function SubscriptionsPage() {
       });
 
       if (insertError) {
-        // نمسح الصورة لو الطلب ما اتسجلش
         await db.storage.from(PROOF_BUCKET).remove([proofPath]);
         if (insertError.code === "23505") {
           setError("رقم العملية ده اتسجّل قبل كده. راجع الرقم أو كلّم الإدارة.");

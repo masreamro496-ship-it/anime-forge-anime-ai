@@ -14,7 +14,6 @@ import {
   MessageCircle,
   Palette,
   Smartphone,
-  Heart,
   LogIn,
   ChevronDown,
   Code2,
@@ -30,7 +29,6 @@ import { InstallAppButton } from "@/components/InstallAppButton";
 import { GlobalLanguageSelector } from "@/components/LanguageSwitcher";
 import gameComingSoon from "@/assets/world-cup-game.jpg";
 import { PaidFeatureGate } from "@/components/PaidFeatureGate";
-import MascotScene from "@/components/MascotScene";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -710,66 +708,26 @@ function Landing() {
         انمي فورج Anime Forge — مشاهدة انمي مترجم اونلاين وتوليد أنمي بالذكاء الاصطناعي
       </h1>
 
-      {/* 🟢 نشيطين حاليًا — أول حاجة فوق المشاريع (زوار حقيقيين) */}
+      {/* 🟢 نشيطين حاليًا — أول حاجة فوق (زوار حقيقيين) */}
       <LiveVisitorsBadge />
 
       {/* 🔔 تنبيه طلبات الكريديت — للأدمن بس */}
       <AdminCreditRequestsAlert />
 
-      {/* 🔥 هيرو رئيسي: سجّل دخولك / إنشاء مشروع أنمي — أول حاجة يشوفها الزائر */}
-      <section className="container mx-auto px-4 pt-8">
-        <div className="relative overflow-hidden rounded-3xl border-2 border-gold bg-gradient-to-br from-gold/25 via-primary/15 to-transparent p-6 text-center shadow-gold sm:p-10">
-          <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,var(--color-gold)_0%,transparent_70%)] opacity-20" />
-          <div className="pointer-events-none absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,var(--color-primary)_0%,transparent_70%)] opacity-20" />
-
-          <MascotScene size={140} />
-
-          <Sparkles className="mx-auto h-10 w-10 text-gold animate-pulse" />
-
-          <h2 className="mt-3 text-2xl font-black leading-snug sm:text-4xl">
-            {user ? (
-              <>
-                جاهز تبدأ؟ <span className="text-gradient-gold">أنشئ مشروع أنمي الآن</span>
-              </>
-            ) : (
-              <>
-                سجّل دخولك أولاً <span className="text-gradient-gold">وابدأ رحلتك في عالم الأنمي</span>
-              </>
-            )}
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground sm:text-base">
-            ولّد، انشر، وابيع مشاريع أنمي بالذكاء الاصطناعي — كل الأدوات في مكان واحد
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            {!user && (
-              <Link
-                to="/login"
-                className="flex items-center gap-2 rounded-2xl bg-gradient-gold px-8 py-4 text-base font-black text-gold-foreground shadow-gold transition-transform hover:scale-[1.03]"
-              >
-                <LogIn className="h-5 w-5" /> سجّل دخولك الآن
-              </Link>
-            )}
-
-            {user ? (
-              <Link
-                to="/anime-market"
-                className="flex items-center gap-2 rounded-2xl bg-gradient-gold px-8 py-4 text-base font-black text-gold-foreground shadow-gold transition-transform hover:scale-[1.03]"
-              >
-                <Wand2 className="h-5 w-5" /> إنشاء مشروع أنمي
-              </Link>
-            ) : (
-              <Link
-                to="/login"
-                search={{ redirect: "/anime-market" }}
-                className="flex items-center gap-2 rounded-2xl border-2 border-gold bg-gold/10 px-8 py-4 text-base font-black text-gold transition-transform hover:scale-[1.03]"
-              >
-                <Wand2 className="h-5 w-5" /> إنشاء مشروع أنمي
-              </Link>
-            )}
+      {/* 🔑 كارت ترحيب صغير — يظهر للزائر غير المسجّل فقط */}
+      {!user && (
+        <section className="container mx-auto px-4 pt-5">
+          <div className="flex justify-center">
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-4 py-1.5 text-xs font-bold text-gold transition-colors hover:border-gold"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              أهلا بك، سجّل دخولك لعالم الأنمي
+            </Link>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Big Gold CTA — Free Shorts */}
       <section className="cv-auto container mx-auto px-4 pt-6">
@@ -1036,19 +994,6 @@ function Landing() {
               </p>
             </div>
           </div>
-
-          {/* دعم المنصة والتبرع */}
-          <div className="text-center my-8 md:col-span-2 flex flex-col items-center gap-4">
-            <a
-              href="https://wa.me/?text=أرغب%20في%20دعم%20منصة%20أنمي%20فورج"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-rose-600 hover:bg-rose-500 rounded-full font-bold text-white shadow-lg transition-all"
-            >
-              <Heart className="w-5 h-5 fill-white animate-pulse" />
-              <span>دعم المنصة والتبرع ❤️</span>
-            </a>
-          </div>
         </div>
 
         <div className="mt-6 space-y-3">
@@ -1174,4 +1119,4 @@ function Landing() {
       </footer>
     </div>
   );
-  }
+}

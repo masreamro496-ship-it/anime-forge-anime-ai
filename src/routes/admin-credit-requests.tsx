@@ -1,8 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Check, Loader2, LogIn, LogOut, RefreshCw, ShieldAlert, Sparkles, X } from "lucide-react";
-import type { User } from "@supabase/supabase-js";
-import { supabase2 } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Check, Loader2, LogOut, RefreshCw, Shield, Sparkles, X } from "lucide-react";
+import {
+  adminListRequests,
+  adminLogin,
+  adminReviewRequest,
+  type AdminRequest,
+  type RequestStatus,
+} from "@/lib/credit-admin.functions";
 
 export const Route = createFileRoute("/admin-credit-requests")({
   head: () => ({
@@ -14,27 +20,10 @@ export const Route = createFileRoute("/admin-credit-requests")({
   component: AdminCreditRequestsPage,
 });
 
-const REQUESTS_TABLE = "lv_purchase_requests";
-const PROOF_BUCKET = "payment-proofs";
+// لازم يطابق المفتاح المستخدم في الصفحة الرئيسية
+const SESSION_KEY = "af_credit_admin_pw";
 
-type RequestStatus = "pending" | "approved" | "rejected";
-
-type CreditRequest = {
-  id: string;
-  user_id: string;
-  user_email: string | null;
-  credits: number;
-  amount_egp: number;
-  method: "vodafone_cash" | "we_pay";
-  transaction_number: string;
-  proof_path: string;
-  status: RequestStatus;
-  admin_note: string | null;
-  created_at: string;
-  reviewed_at: string | null;
-};
-
-const METHOD_LABELS: Record<CreditRequest["method"], string> = {
+const METHOD_LABELS: Record<string, string> = {
   vodafone_cash: "فودافون كاش",
   we_pay: "WE Pay",
 };
@@ -45,185 +34,161 @@ const FILTERS: { id: RequestStatus; label: string }[] = [
   { id: "rejected", label: "اترفضت" },
 ];
 
-function AdminCreditRequestsPage() {
-  // ---------- تسجيل دخول الأدمن (القاعدة التانية) ----------
-  const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true);
+function readStoredPassword() {
+  try {
+    return sessionStorage.getItem(SESSION_KEY) || "";
+  } catch {
+    return "";
+  }
+}
 
-  const [email, setEmail] = useState("");
+function storePassword(value: string) {
+  try {
+    sessionStorage.setItem(SESSION_KEY, value);
+  } catch {
+    /* المتصفح مانع التخزين: الدخول هيفضل لحد ما تقفل الصفحة */
+  }
+}
+
+function clearStoredPassword() {
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* تجاهل */
+  }
+}
+
+function AdminCreditRequestsPage() {
+  const loginFn = useServerFn(adminLogin);
+  const listFn = useServerFn(adminListRequests);
+  const reviewFn = useServerFn(adminReviewRequest);
+
+  // نحتفظ بآخر نسخة من الدوال عشان منحطهاش في الـ dependencies
+  const listRef = useRef(listFn);
+  listRef.current = listFn;
+
+  // ---------- دخول كأدمن ----------
   const [password, setPassword] = useState("");
+  const [checking, setChecking] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [input, setInput] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
-
-    async function checkAdmin(u: User | null) {
-      if (!u) {
-        if (active) {
-          setIsAdmin(false);
-          setAuthLoading(false);
-        }
-        return;
-      }
-      const { data } = await supabase2
-        .from("lv_admins")
-        .select("user_id")
-        .eq("user_id", u.id)
-        .maybeSingle();
-      if (active) {
-        setIsAdmin(!!data);
-        setAuthLoading(false);
-      }
+    const stored = readStoredPassword();
+    if (!stored) {
+      setChecking(false);
+      return;
     }
-
-    supabase2.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      const u = data.session?.user ?? null;
-      setUser(u);
-      checkAdmin(u);
-    });
-
-    const { data: sub } = supabase2.auth.onAuthStateChange((_event, session) => {
-      const u = session?.user ?? null;
-      setUser(u);
-      // نأجّل الاستعلام عشان منعملش استدعاء جوه الـ callback مباشرة
-      setTimeout(() => checkAdmin(u), 0);
-    });
-
-    return () => {
-      active = false;
-      sub.subscription.unsubscribe();
-    };
+    loginFn({ data: { password: stored } })
+      .then(() => setPassword(stored))
+      .catch(() => clearStoredPassword())
+      .finally(() => setChecking(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
+    const typed = input.trim();
+    if (!typed) return;
     setLoggingIn(true);
     setLoginError(null);
-    const { error: signInError } = await supabase2.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    setLoggingIn(false);
-    if (signInError) {
-      setLoginError("الإيميل أو كلمة السر غلط");
+    try {
+      await loginFn({ data: { password: typed } });
+      storePassword(typed);
+      setPassword(typed);
+      setInput("");
+    } catch (err) {
+      setLoginError((err as Error).message || "كلمة السر غلط");
+    } finally {
+      setLoggingIn(false);
     }
   }
 
-  async function handleLogout() {
-    await supabase2.auth.signOut();
+  function handleLogout() {
+    clearStoredPassword();
+    setPassword("");
     setRequests([]);
+    setShowForm(false);
   }
 
   // ---------- الطلبات ----------
   const [filter, setFilter] = useState<RequestStatus>("pending");
-  const [requests, setRequests] = useState<CreditRequest[]>([]);
-  const [proofUrls, setProofUrls] = useState<Record<string, string>>({});
+  const [requests, setRequests] = useState<AdminRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [newRequestAlert, setNewRequestAlert] = useState(false);
+  const seenPendingRef = useRef<Set<string> | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error: fetchError } = await supabase2
-      .from(REQUESTS_TABLE)
-      .select("*")
-      .eq("status", filter)
-      .order("created_at", { ascending: false })
-      .limit(100);
+    if (!password) return;
+    try {
+      const rows = await listRef.current({ data: { password, status: filter } });
+      setRequests(rows);
+      setError(null);
 
-    if (fetchError) {
-      setError(`مقدرناش نجيب الطلبات: ${fetchError.message}`);
+      if (filter === "pending") {
+        const ids = rows.map((r) => r.id);
+        const seen = seenPendingRef.current;
+        if (seen && ids.some((id) => !seen.has(id))) {
+          setNewRequestAlert(true);
+        }
+        seenPendingRef.current = new Set(ids);
+      }
+    } catch (err) {
+      setError(`مقدرناش نجيب الطلبات: ${(err as Error).message}`);
+    } finally {
       setLoading(false);
-      return;
     }
+  }, [password, filter]);
 
-    const rows = (data ?? []) as CreditRequest[];
-    setRequests(rows);
-    setError(null);
-    setLoading(false);
-
-    if (rows.length > 0) {
-      const { data: signed } = await supabase2.storage
-        .from(PROOF_BUCKET)
-        .createSignedUrls(
-          rows.map((r) => r.proof_path),
-          3600,
-        );
-      const map: Record<string, string> = {};
-      (signed ?? []).forEach((item: { path: string | null; signedUrl: string | null }) => {
-        if (item.path && item.signedUrl) map[item.path] = item.signedUrl;
-      });
-      setProofUrls(map);
-    } else {
-      setProofUrls({});
-    }
-  }, [filter]);
-
-  // تحميل + تحديث لحظي لما يوصل طلب جديد + تحديث احتياطي كل 30 ثانية
+  // تحميل + تحديث تلقائي كل 15 ثانية (وتنبيه لو وصل طلب جديد)
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!password) return;
     setLoading(true);
+    seenPendingRef.current = null;
     load();
+    const timer = window.setInterval(load, 15000);
+    return () => window.clearInterval(timer);
+  }, [password, load]);
 
-    const channel = supabase2
-      .channel("admin-credit-requests-live")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: REQUESTS_TABLE }, () => {
-        setNewRequestAlert(true);
-        load();
-      })
-      .subscribe();
-    const timer = window.setInterval(load, 30000);
-
-    return () => {
-      window.clearInterval(timer);
-      supabase2.removeChannel(channel);
-    };
-  }, [isAdmin, load]);
-
-  async function approve(request: CreditRequest) {
+  async function approve(request: AdminRequest) {
     const ok = window.confirm(
-      `تأكد إن التحويل وصلك فعلاً.\nقبول ${request.credits} كريديت (${request.amount_egp} جنيه) وإضافتهم لحساب المستخدم؟`,
+      `تأكد إن التحويل وصلك فعلاً.\nقبول ${request.credits ?? "؟"} كريديت (${request.amount_egp ?? "؟"} جنيه) وإضافتهم لحساب المستخدم؟`,
     );
     if (!ok) return;
 
     setBusyId(request.id);
     setError(null);
-    const { error: rpcError } = await supabase2.rpc("lv_review_purchase", {
-      p_request_id: request.id,
-      p_approve: true,
-      p_note: null,
-    });
-    setBusyId(null);
-
-    if (rpcError) {
-      setError(`فشل القبول: ${rpcError.message}`);
-      return;
+    try {
+      await reviewFn({ data: { password, requestId: request.id, approve: true } });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusyId(null);
     }
-    load();
   }
 
-  async function reject(request: CreditRequest) {
+  async function reject(request: AdminRequest) {
     const reason = window.prompt("سبب الرفض (اختياري):");
     if (reason === null) return;
 
     setBusyId(request.id);
     setError(null);
-    const { error: rpcError } = await supabase2.rpc("lv_review_purchase", {
-      p_request_id: request.id,
-      p_approve: false,
-      p_note: reason.trim() || null,
-    });
-    setBusyId(null);
-
-    if (rpcError) {
-      setError(`فشل الرفض: ${rpcError.message}`);
-      return;
+    try {
+      await reviewFn({ data: { password, requestId: request.id, approve: false, note: reason } });
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusyId(null);
     }
-    load();
   }
+
+  const isAdmin = Boolean(password);
 
   return (
     <div className="min-h-screen">
@@ -243,65 +208,55 @@ function AdminCreditRequestsPage() {
       </header>
 
       <main className="container mx-auto max-w-3xl px-4 py-8">
-        {authLoading && (
-          <p className="text-center text-sm text-muted-foreground">جاري التحقق من الحساب...</p>
-        )}
+        {checking && <p className="text-center text-sm text-muted-foreground">جاري التحقق...</p>}
 
-        {!authLoading && !user && (
-          <form
-            onSubmit={handleLogin}
-            className="space-y-4 rounded-2xl border-2 border-gold bg-gold/10 p-6"
-          >
-            <p className="text-center text-base font-black">سجّل دخولك بحساب الأدمن</p>
-            <input
-              type="email"
-              dir="ltr"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="الإيميل"
-              required
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-gold"
-            />
-            <input
-              type="password"
-              dir="ltr"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="كلمة السر"
-              required
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-gold"
-            />
+        {!checking && !isAdmin && (
+          <div className="rounded-2xl border-2 border-gold bg-gold/10 p-6 text-center">
+            <p className="text-base font-black">لوحة طلبات الكريديت للإدارة فقط</p>
+
+            <button
+              type="button"
+              onClick={() => setShowForm((v) => !v)}
+              aria-expanded={showForm}
+              className="mx-auto mt-4 inline-flex items-center gap-2 rounded-2xl border-2 border-gold bg-gold/10 px-6 py-2.5 text-sm font-black text-gold transition-transform hover:scale-[1.03]"
+            >
+              <Shield className="h-4 w-4" /> دخول كأدمن
+            </button>
+
+            {showForm && (
+              <form onSubmit={handleLogin} className="mx-auto mt-4 flex max-w-xs items-center gap-2">
+                <input
+                  type="password"
+                  dir="ltr"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="كلمة السر"
+                  aria-label="كلمة سر الأدمن"
+                  autoFocus
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  className="min-w-0 flex-1 rounded-xl border border-gold/50 bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gold"
+                />
+                <button
+                  type="submit"
+                  disabled={loggingIn}
+                  className="flex items-center gap-1 rounded-xl bg-gradient-gold px-4 py-2 text-sm font-black text-gold-foreground disabled:opacity-60"
+                >
+                  {loggingIn && <Loader2 className="h-4 w-4 animate-spin" />}
+                  دخول
+                </button>
+              </form>
+            )}
+
             {loginError && (
-              <p role="alert" className="text-center text-sm font-bold text-red-400">
+              <p role="alert" className="mt-3 text-xs font-bold text-red-400">
                 {loginError}
               </p>
             )}
-            <button
-              type="submit"
-              disabled={loggingIn}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-gold px-6 py-3 text-sm font-black text-gold-foreground shadow-gold disabled:opacity-60"
-            >
-              {loggingIn ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
-              تسجيل الدخول
-            </button>
-          </form>
-        )}
-
-        {!authLoading && user && !isAdmin && (
-          <div className="rounded-2xl border-2 border-red-500/70 bg-red-500/10 p-6 text-center">
-            <ShieldAlert className="mx-auto h-9 w-9 text-red-400" />
-            <p className="mt-2 text-base font-black text-red-400">الصفحة دي للإدارة بس</p>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="mt-4 inline-flex items-center gap-1 rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold"
-            >
-              <LogOut className="h-3.5 w-3.5" /> تسجيل خروج
-            </button>
           </div>
         )}
 
-        {!authLoading && isAdmin && (
+        {!checking && isAdmin && (
           <>
             <div className="flex items-center justify-between gap-3">
               <h1 className="text-2xl font-black text-gradient-gold">طلبات شراء الكريديت</h1>
@@ -357,4 +312,100 @@ function AdminCreditRequestsPage() {
             {error && (
               <p
                 role="alert"
-                className="mt-4 rounded-xl border border-red-500/60 bg-red-500/10 px-4 py-3 text-sm font-bold
+                className="mt-4 rounded-xl border border-red-500/60 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-400"
+              >
+                {error}
+              </p>
+            )}
+
+            <div className="mt-5 space-y-4">
+              {loading && <p className="text-center text-sm text-muted-foreground">جاري التحميل...</p>}
+
+              {!loading && requests.length === 0 && !error && (
+                <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+                  مفيش طلبات هنا.
+                </p>
+              )}
+
+              {requests.map((r) => (
+                <article key={r.id} className="rounded-2xl border border-border bg-card p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-lg font-black text-gradient-gold">
+                        {r.credits ?? "—"} كريديت · {r.amount_egp ?? "—"} جنيه
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {r.created_at ? new Date(r.created_at).toLocaleString("ar-EG") : "—"}
+                      </p>
+                    </div>
+                    <span className="rounded-full border border-gold/60 bg-gold/10 px-3 py-1 text-xs font-black text-gold">
+                      {r.method ? (METHOD_LABELS[r.method] ?? r.method) : "—"}
+                    </span>
+                  </div>
+
+                  <dl className="mt-3 space-y-1 text-sm">
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-bold text-muted-foreground">رقم العملية:</dt>
+                      <dd dir="ltr" className="font-black">
+                        {r.transaction_number ?? "—"}
+                      </dd>
+                    </div>
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-bold text-muted-foreground">المستخدم:</dt>
+                      <dd dir="ltr" className="break-all font-bold">
+                        {r.user_email ?? r.user_id ?? "—"}
+                      </dd>
+                    </div>
+                    {r.admin_note && (
+                      <div className="flex flex-wrap gap-x-2">
+                        <dt className="font-bold text-muted-foreground">ملاحظة:</dt>
+                        <dd className="font-bold">{r.admin_note}</dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  {r.proof_url ? (
+                    <a href={r.proof_url} target="_blank" rel="noopener noreferrer" className="mt-3 block">
+                      <img
+                        src={r.proof_url}
+                        alt="صورة إيصال التحويل"
+                        loading="lazy"
+                        className="max-h-72 w-full rounded-xl border border-border bg-background/40 object-contain"
+                      />
+                      <span className="mt-1 block text-center text-xs text-muted-foreground">
+                        اضغط لفتح الصورة كاملة
+                      </span>
+                    </a>
+                  ) : (
+                    <p className="mt-3 text-xs text-muted-foreground">مقدرناش نحمّل صورة الإيصال.</p>
+                  )}
+
+                  {r.status === "pending" && (
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={busyId === r.id}
+                        onClick={() => approve(r)}
+                        className="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white disabled:opacity-50"
+                      >
+                        <Check className="h-4 w-4" /> قبول وإضافة الكريديت
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === r.id}
+                        onClick={() => reject(r)}
+                        className="flex items-center justify-center gap-1 rounded-xl border-2 border-red-500/70 bg-red-500/10 px-4 py-3 text-sm font-black text-red-400 disabled:opacity-50"
+                      >
+                        <X className="h-4 w-4" /> رفض
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

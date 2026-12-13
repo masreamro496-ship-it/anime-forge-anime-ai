@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -11,7 +12,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { submitCreditPurchaseRequest } from "@/lib/credit-admin.functions";
 
 export const Route = createFileRoute("/subscriptions")({
   head: () => ({
@@ -44,11 +45,18 @@ const PAYMENT_METHODS: { id: PaymentMethod; label: string; number: string }[] = 
   { id: "we_pay", label: "WE Pay", number: "01557190809" },
 ];
 
-const PROOF_BUCKET = "payment-proofs";
-const REQUESTS_TABLE = "lv_purchase_requests";
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("مقدرناش نقرأ ملف الصورة."));
+    reader.readAsDataURL(file);
+  });
+}
 
 function SubscriptionsPage() {
   const { user } = useAuth();
+  const submitFn = useServerFn(submitCreditPurchaseRequest);
 
   const [creditsInput, setCreditsInput] = useState("50");
   const [method, setMethod] = useState<PaymentMethod>("vodafone_cash");
@@ -126,37 +134,20 @@ function SubscriptionsPage() {
 
     setSubmitting(true);
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const db = supabase as any;
-
-    const ext = (proofFile.type.split("/")[1] || "jpg").replace(/[^a-z0-9]/gi, "").toLowerCase() || "jpg";
-    const proofPath = `${user.id}/${Date.now()}.${ext}`;
-
     try {
-      const { error: uploadError } = await db.storage
-        .from(PROOF_BUCKET)
-        .upload(proofPath, proofFile, { contentType: proofFile.type, upsert: false });
-      if (uploadError) throw uploadError;
+      const fileBase64 = await fileToBase64(proofFile);
 
-      const { error: insertError } = await db.from(REQUESTS_TABLE).insert({
-        user_id: user.id,
-        user_email: user.email ?? null,
-        credits,
-        amount_egp: amount,
-        method,
-        transaction_number: txn,
-        proof_path: proofPath,
-        status: "pending",
+      await submitFn({
+        data: {
+          userId: user.id,
+          userEmail: user.email ?? null,
+          credits,
+          method,
+          transactionNumber: txn,
+          fileBase64,
+          fileType: proofFile.type,
+        },
       });
-
-      if (insertError) {
-        await db.storage.from(PROOF_BUCKET).remove([proofPath]);
-        if (insertError.code === "23505") {
-          setError("رقم العملية ده اتسجّل قبل كده. راجع الرقم أو كلّم الإدارة.");
-          return;
-        }
-        throw insertError;
-      }
 
       setSubmitted({ credits, amount });
       setTransactionNumber("");
@@ -164,7 +155,7 @@ function SubscriptionsPage() {
     } catch (err) {
       console.error("credit purchase request failed:", err);
       const detail = (err as { message?: string } | null)?.message;
-      setError(`حصلت مشكلة وإحنا بنبعت الطلب. جرّب تاني بعد شوية.${detail ? ` (${detail})` : ""}`);
+      setError(detail || "حصلت مشكلة وإحنا بنبعت الطلب. جرّب تاني بعد شوية.");
     } finally {
       setSubmitting(false);
     }

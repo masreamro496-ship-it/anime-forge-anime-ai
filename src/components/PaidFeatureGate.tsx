@@ -1,4 +1,5 @@
-import { useState, type ReactNode, type CSSProperties } from "react";
+import { useState, useEffect, type ReactNode, type CSSProperties, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -49,77 +50,112 @@ export function PaidFeatureGate({
   children: ReactNode;
 }) {
   const { user } = useAuth();
+  const userId = user?.id;
   const navigate = useNavigate();
   const qc = useQueryClient();
   const statusFn = useServerFn(getFeatureStatus);
   const unlockFn = useServerFn(unlockFeature);
   const trialFn = useServerFn(startFreeTrial);
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [hours, setHours] = useState(1);
   const [balance, setBalance] = useState<number | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [active, setActive] = useState(false);
   const [trialUsed, setTrialUsed] = useState(true);
+  const [reload, setReload] = useState(0);
   const hourly = HOURLY.includes(featureKey);
   const meta = FEATURES[featureKey];
   const total = hourly ? PER_HOUR * hours : meta.cost;
 
   const go = () => {
+    setOpen(false);
     if (href) window.open(href, "_blank", "noopener,noreferrer");
     else if (to) navigate({ to: to as "/world-cup" });
   };
 
-  const loadStatus = async () => {
-    setStatusError(null);
+  // تحميل حالة الأداة والرصيد أول ما صفحة الدفع تفتح
+  useEffect(() => {
+    if (!open || !userId) return;
+    let cancelled = false;
+    setLoading(true);
     setReady(false);
-    setBusy(true);
-    const s = await statusFn({ data: { key: featureKey } }).catch(() => null);
-    setBusy(false);
-    if (!s || !s.ok) {
-      setStatusError(featureAccessError(s?.error));
-      return;
-    }
-    if (s.active) {
-      go();
-      return;
-    }
-    setBalance(s.balance);
-    setTrialUsed(s.trialUsed);
-    setReady(true);
-  };
+    setActive(false);
+    setStatusError(null);
+    statusFn({ data: { key: featureKey } })
+      .catch(() => null)
+      .then((s) => {
+        if (cancelled) return;
+        setLoading(false);
+        if (!s || !s.ok) {
+          setStatusError(featureAccessError(s?.error));
+          return;
+        }
+        if (s.active) {
+          // اللينك الخارجي محتاج ضغطة مباشرة، وإلا المتصفح بيمنع فتحه
+          if (href) setActive(true);
+          else go();
+          return;
+        }
+        setBalance(s.balance);
+        setTrialUsed(s.trialUsed);
+        setReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, userId, featureKey, reload]);
 
-  const onClick = async (e: React.MouseEvent) => {
+  // قفل سكرول الصفحة طول ما صفحة الدفع مفتوحة
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
+  const onClick = (e: MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setHours(1);
     setBalance(null);
     setStatusError(null);
     setReady(false);
+    setActive(false);
+    setLoading(false);
     setTrialUsed(true);
     setOpen(true);
-    if (user) await loadStatus();
+  };
+
+  const unlocked = (message: string) => {
+    qc.invalidateQueries({ queryKey: ["profile"] });
+    toast.success(message);
+    if (href) setActive(true);
+    else go();
   };
 
   const pay = async () => {
-    if (!ready || busy) return;
-    setBusy(true);
+    if (!ready || paying) return;
+    setPaying(true);
     const res = await unlockFn({ data: { key: featureKey, hours: hourly ? hours : 1 } }).catch(() => null);
-    setBusy(false);
+    setPaying(false);
     if (!res || !res.ok) {
       toast.error(res?.error === "insufficient_credits" ? NO_CREDIT_MSG : featureAccessError(res?.error));
       return;
     }
-    qc.invalidateQueries({ queryKey: ["profile"] });
-    toast.success(`تم خصم ${total} كريدت ✅ متاحة حتى ${fmt(res.expires_at)}`);
-    setOpen(false);
-    go();
+    unlocked(`تم خصم ${total} كريدت ✅ متاحة حتى ${fmt(res.expires_at)}`);
   };
 
   const freeTrial = async () => {
-    if (!ready || busy) return;
-    setBusy(true);
+    if (!ready || paying) return;
+    setPaying(true);
     const res = await trialFn({ data: { key: featureKey } }).catch(() => null);
-    setBusy(false);
+    setPaying(false);
     if (!res || !res.ok) {
       if (res?.error === "trial_used") {
         setTrialUsed(true);
@@ -127,43 +163,68 @@ export function PaidFeatureGate({
       } else toast.error(featureAccessError(res?.error));
       return;
     }
-    toast.success(`🎁 التجربة المجانية شغالة لحد ${fmt(res.expires_at)}`);
-    setOpen(false);
-    go();
+    unlocked(`🎁 التجربة المجانية شغالة لحد ${fmt(res.expires_at)}`);
   };
 
-  return (
-    <>
-      <Button variant="ghost" type="button" onClick={onClick} className={`h-auto whitespace-normal ${className ?? ""}`} style={style} disabled={busy && !open}>
-        {children}
-      </Button>
+  const modal = (
+    <div
+      dir="rtl"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/90 p-4"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!paying) setOpen(false);
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={meta.label}
+        className="max-h-[90dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-lg border-2 border-gold bg-card p-6 text-center shadow-gold"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="text-lg font-black text-gradient-gold">{meta.label}</h3>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-background/90 p-4"
-          onClick={() => { if (!busy) setOpen(false); }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={meta.label}
-            className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-lg border-2 border-gold bg-card p-6 text-center shadow-gold"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-black text-gradient-gold">{meta.label}</h3>
+        {active ? (
+          <>
+            <p className="mt-3 text-sm font-bold">الأداة مفعّلة ✅</p>
+            <Button type="button" onClick={go} className="mt-4 w-full rounded-xl py-3 text-base font-black">
+              ادخل دلوقتي
+            </Button>
+          </>
+        ) : (
+          <>
             <p className="mt-1 text-xs text-muted-foreground">
-              {busy && !ready ? "جاري تحميل الرصيد..." : balance === null ? "سجّل الدخول لعرض رصيدك" : <>رصيدك: <b className="text-gold">{balance} كريدت</b></>}
+              {!user ? (
+                "سجّل الدخول لعرض رصيدك"
+              ) : loading ? (
+                "جاري تحميل الرصيد..."
+              ) : balance !== null ? (
+                <>
+                  رصيدك: <b className="text-gold">{balance} كريدت</b>
+                </>
+              ) : null}
             </p>
-            {statusError && <div role="alert" className="mt-3 text-sm text-destructive"><p>{statusError}</p><Button variant="outline" className="mt-2" disabled={busy} onClick={loadStatus}>إعادة تحميل الرصيد</Button><Button variant="link" onClick={() => navigate({ to: "/login" })}>تسجيل الدخول</Button></div>}
+
+            {statusError && (
+              <div role="alert" className="mt-3 text-sm text-destructive">
+                <p>{statusError}</p>
+                <Button type="button" variant="outline" className="mt-2" onClick={() => setReload((n) => n + 1)}>
+                  إعادة تحميل الرصيد
+                </Button>
+                <Button type="button" variant="link" onClick={() => navigate({ to: "/login" })}>
+                  تسجيل الدخول
+                </Button>
+              </div>
+            )}
 
             {!trialUsed && (
               <button
                 type="button"
                 onClick={freeTrial}
-                disabled={busy}
+                disabled={paying}
                 className="mt-4 w-full rounded-xl border-2 border-gold bg-gold/15 py-3 text-base font-black text-gold disabled:opacity-60"
               >
-                {busy ? "جاري التفعيل..." : "🎁 تجربة مجانية لمدة ساعة فقط"}
+                {paying ? "جاري التفعيل..." : "🎁 تجربة مجانية لمدة ساعة فقط"}
               </button>
             )}
 
@@ -199,24 +260,41 @@ export function PaidFeatureGate({
             )}
 
             <Button
+              type="button"
               onClick={pay}
-              disabled={busy || !ready}
+              disabled={paying || !ready}
               className="mt-5 w-full rounded-xl bg-primary py-3 text-base font-black text-primary-foreground disabled:opacity-60"
             >
-              {busy ? "جاري الخصم..." : `ادفع ${total} كريدت وادخل`}
+              {paying ? "جاري الخصم..." : `ادفع ${total} كريدت وادخل`}
             </Button>
-            {!user && <Button className="mt-3 w-full" onClick={() => navigate({ to: "/login" })}>تسجيل الدخول</Button>}
+            {!user && (
+              <Button type="button" className="mt-3 w-full" onClick={() => navigate({ to: "/login" })}>
+                تسجيل الدخول
+              </Button>
+            )}
+          </>
+        )}
 
-            <button
-              onClick={() => setOpen(false)}
-              disabled={busy}
-              className="mt-2 w-full rounded-xl border border-border py-2 text-sm font-bold"
-            >
-              إلغاء
-            </button>
-          </div>
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          disabled={paying}
+          className="mt-2 w-full rounded-xl border border-border py-2 text-sm font-bold"
+        >
+          إلغاء
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <Button variant="ghost" type="button" onClick={onClick} className={`h-auto whitespace-normal ${className ?? ""}`} style={style}>
+        {children}
+      </Button>
+
+      {/* الـ portal بيحط صفحة الدفع على body مباشرة، فتظهر في نص الشاشة دايماً */}
+      {open && createPortal(modal, document.body)}
     </>
   );
 }

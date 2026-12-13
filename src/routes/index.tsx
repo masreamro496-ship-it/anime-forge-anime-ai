@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/use-auth";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
   Play,
@@ -31,6 +32,7 @@ import gameComingSoon from "@/assets/world-cup-game.jpg";
 import { PaidFeatureGate } from "@/components/PaidFeatureGate";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { adminCountPending } from "@/lib/credit-admin.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -608,46 +610,53 @@ function TicTacToeSection() {
 }
 
 /* =========================================================
-   🔔 تنبيه الأدمن — يظهر لحساب الأدمن بس لما يبقى فيه طلبات كريديت جديدة
-   (الأمان الحقيقي في سياسات الداتابيز، ده مجرد إظهار للزر)
+   🔔 تنبيه الأدمن — بيظهر بس لو دخلت كأدمن من صفحة
+   /admin-credit-requests في نفس التبويب، وفيه طلبات كريديت جديدة.
+   العدّ بيتم على السيرفر وبيتفحص بكلمة السر.
    ========================================================= */
 
-const ADMIN_EMAIL = "khalidassdapdop@gmail.com";
+// لازم يطابق المفتاح المستخدم في صفحة /admin-credit-requests
+const CREDIT_ADMIN_SESSION_KEY = "af_credit_admin_pw";
 
 function AdminCreditRequestsAlert() {
-  const { user } = useAuth();
-  const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
-  const [pending, setPending] = useState(0);
+  const countFn = useServerFn(adminCountPending);
+  const countRef = useRef(countFn);
+  countRef.current = countFn;
+
+  const [pending, setPending] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!isAdmin) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const db = supabase as any;
     let active = true;
 
     const refresh = async () => {
-      const { count } = await db
-        .from("credit_purchase_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending");
-      if (active) setPending(count ?? 0);
+      let password = "";
+      try {
+        password = sessionStorage.getItem(CREDIT_ADMIN_SESSION_KEY) || "";
+      } catch {
+        /* تجاهل */
+      }
+      if (!password) {
+        if (active) setPending(null);
+        return;
+      }
+      try {
+        const count = await countRef.current({ data: { password } });
+        if (active) setPending(count);
+      } catch {
+        if (active) setPending(null);
+      }
     };
 
     refresh();
-    const channel = supabase
-      .channel("admin-credit-requests-count")
-      .on("postgres_changes", { event: "*", schema: "public", table: "credit_purchase_requests" }, refresh)
-      .subscribe();
     const timer = window.setInterval(refresh, 30000);
 
     return () => {
       active = false;
       window.clearInterval(timer);
-      supabase.removeChannel(channel);
     };
-  }, [isAdmin]);
+  }, []);
 
-  if (!isAdmin) return null;
+  if (pending === null) return null;
 
   return (
     <div className="container mx-auto px-4 pt-3">
@@ -953,22 +962,19 @@ function Landing() {
             )}
           </div>
 
-          {/* 👑 اشتراكات وباقات كريديت — مقفولة مؤقتاً (عشان تفتحها تاني رجّع الـ Link لـ /subscriptions) */}
+          {/* 👑 اشتراكات وباقات كريديت — مفتوحة */}
           <div className="md:col-span-2">
-            <div
-              aria-disabled="true"
-              className="relative w-full cursor-not-allowed overflow-hidden rounded-2xl border-2 border-border bg-card px-5 py-4 opacity-60"
+            <Link
+              to="/subscriptions"
+              className="group relative block w-full overflow-hidden rounded-2xl border-2 border-gold bg-gradient-to-br from-gold/25 via-gold/10 to-transparent px-5 py-4 shadow-gold transition-transform hover:scale-[1.01]"
             >
-              <span className="absolute left-3 top-2 rounded-full bg-muted px-2 py-0.5 text-[10px] font-black text-muted-foreground">
-                مغلق مؤقتاً
-              </span>
-              <span className="flex items-center gap-2 text-base font-black text-muted-foreground">
-                <Crown className="h-6 w-6" /> اشتراكات وباقات كريديت
+              <span className="flex items-center gap-2 text-base font-black text-gradient-gold">
+                <Crown className="h-6 w-6 text-gold" /> اشتراكات وباقات كريديت
               </span>
               <p className="mt-1 text-sm text-muted-foreground">
-                مقفولة مؤقتاً وهتتفتح قريباً 🔒
+                اشحن كريديت أو اشترك في باقة — الدفع بفودافون كاش أو WE Pay
               </p>
-            </div>
+            </Link>
           </div>
         </div>
 
@@ -1095,4 +1101,4 @@ function Landing() {
       </footer>
     </div>
   );
-        }
+    }

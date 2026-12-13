@@ -15,6 +15,20 @@ export const Route = createFileRoute("/anime-upload")({
   component: AnimeUploadPage,
 });
 
+function getErrorMessage(err: unknown): string {
+  if (err instanceof Error && err.message) {
+    // zod يرجّع JSON فيه تفاصيل الأخطاء، نحاول نطلع أول رسالة منه
+    try {
+      const parsed = JSON.parse(err.message);
+      if (Array.isArray(parsed) && parsed[0]?.message) return parsed[0].message;
+    } catch {
+      /* رسالة عادية */
+    }
+    return err.message;
+  }
+  return "تعذر حفظ الحلقة، حاول مرة أخرى";
+}
+
 function AnimeUploadPage() {
   const addFn = useServerFn(addAnimeEpisode);
   const navigate = useNavigate();
@@ -26,13 +40,14 @@ function AnimeUploadPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     try {
       const result = await addFn({
         data: {
-          animeTitle,
+          animeTitle: animeTitle.trim(),
           episodeNumber: Number(episodeNumber),
-          embedUrl,
+          embedUrl: embedUrl.trim(),
         },
       });
 
@@ -42,7 +57,8 @@ function AnimeUploadPage() {
         params: { slug: result.slug, episode: String(result.episodeNumber) },
       });
     } catch (err) {
-      toast.error((err as Error).message);
+      console.error(err);
+      toast.error(getErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -109,4 +125,3 @@ function AnimeUploadPage() {
     </div>
   );
 }
-

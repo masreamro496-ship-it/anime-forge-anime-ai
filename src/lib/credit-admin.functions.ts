@@ -162,21 +162,12 @@ export const submitCreditPurchaseRequest = createServerFn({ method: "POST" })
       throw new Error(`فشل رفع صورة الإيصال: ${uploadError.message}`);
     }
 
-    // يتعرف تلقائياً على أسماء الأعمدة الموجودة في جدول lv_purchase_requests ويتخطى غير الموجود
-    const columnAliases: Record<string, string[]> = {
-      user_email: ["email"],
-      credits: ["credit_amount", "credits_amount", "package_credits"],
-      amount_egp: ["price_egp", "amount", "price"],
-      method: ["payment_method"],
-      transaction_number: ["transaction_id", "tx_number", "reference", "reference_number"],
-      proof_path: ["receipt_path", "proof_url", "receipt_url", "screenshot_path", "image_path"],
-    };
-    const optionalColumns = new Set(["user_email", "email"]);
-
     const payload: Record<string, unknown> = {
       user_id: userId,
-      ...(data.userEmail?.trim() ? { user_email: data.userEmail.trim() } : {}),
+      kind: "credits",
+      email: data.userEmail?.trim() || null,
       credits,
+      spins: 0,
       amount_egp: amountEgp,
       method: data.method,
       transaction_number: txn,
@@ -184,27 +175,7 @@ export const submitCreditPurchaseRequest = createServerFn({ method: "POST" })
       status: "pending",
     };
 
-    let insertError: { code?: string; message?: string } | null = null;
-
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-      const res = await db.from(REQUESTS_TABLE).insert(payload);
-      insertError = res.error;
-      if (!insertError) break;
-
-      const missingColMatch = insertError.message?.match(/Could not find the '([^']+)' column/);
-      const missingCol = missingColMatch?.[1];
-      if (!missingCol || !(missingCol in payload)) break;
-
-      const value = payload[missingCol];
-      delete payload[missingCol];
-
-      const nextAlias = columnAliases[missingCol]?.shift();
-      if (nextAlias) {
-        payload[nextAlias] = value;
-      } else if (!optionalColumns.has(missingCol)) {
-        break;
-      }
-    }
+    const { error: insertError } = await db.from(REQUESTS_TABLE).insert(payload);
 
     if (insertError) {
       await db.storage.from(PROOF_BUCKET).remove([proofPath]);

@@ -760,7 +760,7 @@ function Landing() {
           <Link to="/audio" className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-gold">
             <Music className="h-10 w-10 text-gold" />
             <h3 className="mt-3 text-lg font-black">مكتبة الصوتيات</h3>
-            <p className="mt-1 text-sm text-muted-foreground">استمع مجاناً · التحميل 5 كريديت لكل ملف</p>
+            <p className="mt-1 text-sm text-muted-foreground">استمع مجاناً · التحميل 5 كريدت لكل ملف</p>
           </Link>
 
           <div aria-disabled="true" className="relative cursor-not-allowed overflow-hidden rounded-2xl border-2 border-border p-6 opacity-60">
@@ -979,44 +979,50 @@ function Landing() {
         </div>
 
         <div className="mt-6 space-y-3">
-          <InstallAppButton />
+          {/* زر تنزيل التطبيق على جهازك — أبيض (بنغيّر ألوان الزر الداخلي من هنا) */}
+          <div className="[&_button]:!border-white [&_button]:!bg-white [&_button]:!bg-none [&_button]:!text-slate-900 [&_button]:!shadow-lg [&_button:hover]:!bg-white/90 [&_button_svg]:!text-slate-900">
+            <InstallAppButton />
+          </div>
 
+          {/* تحميل تطبيق APK — أبيض */}
           <a
             href="/app-release.apk"
             download="AnimeForge.apk"
-            className="w-full rounded-2xl border-2 border-emerald-500/60 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 py-4 text-base font-black text-emerald-300 flex items-center justify-center gap-2 hover:scale-[1.01] transition"
+            className="w-full rounded-2xl border-2 border-white bg-white py-4 text-base font-black text-slate-900 shadow-lg flex items-center justify-center gap-2 hover:scale-[1.01] hover:bg-white/90 transition"
           >
-            <Download className="h-5 w-5" />
+            <Download className="h-5 w-5 text-emerald-600" />
             تحميل تطبيق انمي فورج (APK) مباشرة على جهازك
           </a>
 
+          {/* صنع شخصيات وأنميشن — أبيض */}
           <a
             href="https://anime-forge-glb-1440p.lovable.app/"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full rounded-2xl border-2 border-fuchsia-500/60 bg-gradient-to-r from-fuchsia-500/20 to-pink-500/20 py-4 text-base font-black text-fuchsia-300 flex items-center justify-center gap-2 hover:scale-[1.01] transition"
+            className="w-full rounded-2xl border-2 border-white bg-white py-4 text-base font-black text-slate-900 shadow-lg flex items-center justify-center gap-2 hover:scale-[1.01] hover:bg-white/90 transition"
           >
-            <Palette className="h-5 w-5" />
+            <Palette className="h-5 w-5 text-fuchsia-600" />
             صنع شخصيات وأنميشن — مجاني بالكامل
           </a>
 
+          {/* نزلت لعبة انمي فورج — كارت أبيض */}
           <a
             href="https://anime-forge-boxes-leguce.lovable.app/"
             target="_blank"
             rel="noopener noreferrer"
-            className="block rounded-2xl border-2 border-sky-500/60 bg-gradient-to-br from-sky-500/15 to-indigo-500/10 p-4 transition-transform hover:scale-[1.01]"
+            className="block rounded-2xl border-2 border-white bg-white p-4 shadow-lg transition-transform hover:scale-[1.01]"
           >
-            <div className="flex items-center gap-2 text-sky-300 font-black text-base mb-3">
-              <Smartphone className="h-5 w-5" />
+            <div className="flex items-center gap-2 text-slate-900 font-black text-base mb-3">
+              <Smartphone className="h-5 w-5 text-sky-600" />
               نزلت لعبة انمي فورج وتحقيقات انمية وكأس العالم
             </div>
             <img
               src={gameComingSoon}
               alt="لعبة انمي فورج — تحقيقات أنمية وكأس العالم"
-              className="w-full rounded-xl border border-sky-500/30"
+              className="w-full rounded-xl border border-slate-200"
               loading="lazy"
             />
-            <p className="mt-2 text-xs text-muted-foreground">تعب لمدة شهرين</p>
+            <p className="mt-2 text-xs text-slate-600">تعب لمدة شهرين</p>
           </a>
         </div>
       </section>
@@ -1101,4 +1107,4 @@ function Landing() {
       </footer>
     </div>
   );
-    }
+}

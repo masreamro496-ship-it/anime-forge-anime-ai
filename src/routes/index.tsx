@@ -740,102 +740,102 @@ function Landing() {
 
       {/* Big Gold CTA — Free Shorts */}
       <section className="cv-auto container mx-auto px-4 pt-6">
-        <Link to="/free-shorts" className="block rounded-3xl border-2 border-gold bg-gradient-to-br from-gold/30 via-gold/10 to-transparent p-6 shadow-gold transition-transform hover:scale-[1.01] sm:p-8">
+        <Link to="/free-shorts" className="block rounded-3xl border-2 border-gold bg-gradient-to-br from-gold/30 via-gold/10 to-transparent p-4 shadow-gold transition-transform hover:scale-[1.01] sm:p-5">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <span className="inline-flex items-center gap-1 rounded-full bg-gold px-3 py-1 text-[10px] font-black text-gold-foreground">
                 <Sparkles className="h-3 w-3" /> مجاني للجميع
               </span>
-              <h2 className="mt-2 text-2xl font-black text-gradient-gold sm:text-3xl">نشر فيديوهات شورتس القوية</h2>
+              <h2 className="mt-2 text-lg font-black text-gradient-gold sm:text-2xl">نشر فيديوهات شورتس القوية</h2>
               <p className="mt-1 text-xs text-muted-foreground sm:text-sm">30 ثانية كحد أقصى · تظهر لكل زوار الموقع · بدون كريديت</p>
             </div>
-            <Upload className="h-12 w-12 shrink-0 text-gold sm:h-16 sm:w-16" />
+            <Upload className="h-9 w-9 shrink-0 text-gold sm:h-12 sm:w-12" />
           </div>
         </Link>
       </section>
 
       {/* Main Grid */}
       <section className="cv-auto container mx-auto px-4 pb-10">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Link to="/audio" className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-gold">
-            <Music className="h-10 w-10 text-gold" />
-            <h3 className="mt-3 text-lg font-black">مكتبة الصوتيات</h3>
-            <p className="mt-1 text-sm text-muted-foreground">استمع مجاناً · التحميل 5 كريدت لكل ملف</p>
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
+          <Link to="/audio" className="group rounded-2xl border border-border bg-card p-3 sm:p-4 transition-colors hover:border-gold">
+            <Music className="h-7 w-7 sm:h-8 sm:w-8 text-gold" />
+            <h3 className="mt-2 text-sm font-black sm:text-base">مكتبة الصوتيات</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">استمع مجاناً · التحميل 5 كريدت لكل ملف</p>
           </Link>
 
-          <div aria-disabled="true" className="relative cursor-not-allowed overflow-hidden rounded-2xl border-2 border-border p-6 opacity-60">
-            <span className="absolute right-3 top-3 rounded-full bg-muted px-2 py-0.5 text-[10px] font-black text-muted-foreground">مغلق الآن</span>
-            <Wand2 className="h-10 w-10 text-muted-foreground" />
-            <h3 className="mt-3 text-lg font-black text-muted-foreground">حذف العلامة المائية</h3>
-            <p className="mt-1 text-sm text-muted-foreground">الخدمة مغلقة مؤقتاً</p>
+          <div aria-disabled="true" className="relative cursor-not-allowed overflow-hidden rounded-2xl border-2 border-border p-3 sm:p-4 opacity-60">
+            <span className="absolute left-2 top-2 rounded-full bg-muted px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-muted-foreground">مغلق الآن</span>
+            <Wand2 className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground" />
+            <h3 className="mt-2 text-sm font-black sm:text-base text-muted-foreground">حذف العلامة المائية</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">الخدمة مغلقة مؤقتاً</p>
           </div>
 
           {/* شات برمجي — مدفوع بالكريدت */}
-          <PaidFeatureGate featureKey="ai_chat" href="https://anime-forge-ai-coder.lovable.app/login" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-6 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#3b82f6", background: "linear-gradient(135deg, rgba(59,130,246,0.25), transparent)" }}>
-            <span className="absolute right-3 top-3 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-black text-white">New</span>
-            <Rocket className="h-10 w-10" style={{ color: "#3b82f6" }} />
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#3b82f6" }}>شات برمجي</h3>
-            <p className="mt-1 text-sm text-muted-foreground">30 كريدت لكل ساعة · زوّد الساعات براحتك</p>
+          <PaidFeatureGate featureKey="ai_chat" href="https://anime-forge-ai-coder.lovable.app/login" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-3 sm:p-4 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#3b82f6", background: "linear-gradient(135deg, rgba(59,130,246,0.25), transparent)" }}>
+            <span className="absolute left-2 top-2 rounded-full bg-red-500 px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-white">New</span>
+            <Rocket className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#3b82f6" }} />
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#3b82f6" }}>شات برمجي</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">30 كريدت لكل ساعة · زوّد الساعات براحتك</p>
           </PaidFeatureGate>
 
-          <PaidFeatureGate featureKey="keys" href="https://anime-key-forge.lovable.app/" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-6 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#a855f7", background: "linear-gradient(135deg, rgba(168,85,247,0.25), transparent)" }}>
-            <span className="absolute right-3 top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black" style={{ color: "#a855f7" }}>جديد</span>
-            <Sparkles className="h-10 w-10" style={{ color: "#a855f7" }} />
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#a855f7" }}>إنشاء مفاتيح</h3>
-            <p className="mt-1 text-sm text-muted-foreground">30 كريدت لكل ساعة · ساعتين 60 · 3 ساعات 90 وهكذا</p>
+          <PaidFeatureGate featureKey="keys" href="https://anime-key-forge.lovable.app/" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-3 sm:p-4 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#a855f7", background: "linear-gradient(135deg, rgba(168,85,247,0.25), transparent)" }}>
+            <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-black" style={{ color: "#a855f7" }}>جديد</span>
+            <Sparkles className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#a855f7" }} />
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#a855f7" }}>إنشاء مفاتيح</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">30 كريدت لكل ساعة · ساعتين 60 · 3 ساعات 90 وهكذا</p>
           </PaidFeatureGate>
 
-          <PaidFeatureGate featureKey="art4k" href="https://anime-forge-4k-art.lovable.app/" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-6 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#f97316", background: "linear-gradient(135deg, rgba(249,115,22,0.25), transparent)" }}>
-            <span className="absolute right-3 top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black" style={{ color: "#f97316" }}>جديد</span>
-            <Wand2 className="h-10 w-10" style={{ color: "#f97316" }} />
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#f97316" }}>توليد جودة أنمي صورية خيالية</h3>
-            <p className="mt-1 text-sm text-muted-foreground">30 كريدت لكل ساعة · زوّد الساعات براحتك</p>
+          <PaidFeatureGate featureKey="art4k" href="https://anime-forge-4k-art.lovable.app/" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-3 sm:p-4 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#f97316", background: "linear-gradient(135deg, rgba(249,115,22,0.25), transparent)" }}>
+            <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-black" style={{ color: "#f97316" }}>جديد</span>
+            <Wand2 className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#f97316" }} />
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#f97316" }}>توليد جودة أنمي صورية خيالية</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">30 كريدت لكل ساعة · زوّد الساعات براحتك</p>
           </PaidFeatureGate>
 
-          <PaidFeatureGate featureKey="dubbing" href="https://anime-forge-dummling.lovable.app/" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-6 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#22c55e", background: "linear-gradient(135deg, rgba(34,197,94,0.25), transparent)" }}>
-            <span className="absolute right-3 top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black" style={{ color: "#22c55e" }}>جديد</span>
-            <Film className="h-10 w-10" style={{ color: "#22c55e" }} />
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#22c55e" }}>دبلجة فيديوهات</h3>
-            <p className="mt-1 text-sm text-muted-foreground">دبلجة من الإنجليزية أو الصينية أو اليابانية للعربية · 30 كريدت لكل ساعة</p>
+          <PaidFeatureGate featureKey="dubbing" href="https://anime-forge-dummling.lovable.app/" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-3 sm:p-4 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#22c55e", background: "linear-gradient(135deg, rgba(34,197,94,0.25), transparent)" }}>
+            <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-black" style={{ color: "#22c55e" }}>جديد</span>
+            <Film className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#22c55e" }} />
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#22c55e" }}>دبلجة فيديوهات</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">دبلجة من الإنجليزية أو الصينية أو اليابانية للعربية · 30 كريدت لكل ساعة</p>
           </PaidFeatureGate>
 
-          <Link to="/anime-market" className="group relative overflow-hidden rounded-2xl border-2 p-6 transition-transform hover:scale-[1.01]" style={{ borderColor: "#ec4899", background: "linear-gradient(135deg, rgba(236,72,153,0.25), transparent)" }}>
-            <span className="absolute right-3 top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black" style={{ color: "#ec4899" }}>جديد</span>
-            <Upload className="h-10 w-10" style={{ color: "#ec4899" }} />
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#ec4899" }}>نشر فيديوهات أنمي</h3>
-            <p className="mt-1 text-sm text-muted-foreground">ارفع فيديو أنمي حتى 30 دقيقة، حدّد سعرك بالكريدت (حتى 100)، انشره وناس تشتريه — تحصل على 80% من كل بيعة</p>
+          <Link to="/anime-market" className="group relative overflow-hidden rounded-2xl border-2 p-3 sm:p-4 transition-transform hover:scale-[1.01]" style={{ borderColor: "#ec4899", background: "linear-gradient(135deg, rgba(236,72,153,0.25), transparent)" }}>
+            <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-black" style={{ color: "#ec4899" }}>جديد</span>
+            <Upload className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#ec4899" }} />
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#ec4899" }}>نشر فيديوهات أنمي</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">ارفع فيديو أنمي حتى 30 دقيقة، حدّد سعرك بالكريدت (حتى 100)، انشره وناس تشتريه — تحصل على 80% من كل بيعة</p>
           </Link>
 
-          <Link to="/anime-market" className="group relative overflow-hidden rounded-2xl border-2 p-6 transition-transform hover:scale-[1.01]" style={{ borderColor: "#eab308", background: "linear-gradient(135deg, rgba(234,179,8,0.25), transparent)" }}>
-            <span className="absolute right-3 top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black" style={{ color: "#eab308" }}>جديد</span>
-            <Film className="h-10 w-10" style={{ color: "#eab308" }} />
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#eab308" }}>أفلام أنمي</h3>
-            <p className="mt-1 text-sm text-muted-foreground">ارفع فيلم أنمي حتى ساعتين بسعر يصل إلى 200 كريدت — عرض بجودة 480p ومشغّل احترافي مريح</p>
+          <Link to="/anime-market" className="group relative overflow-hidden rounded-2xl border-2 p-3 sm:p-4 transition-transform hover:scale-[1.01]" style={{ borderColor: "#eab308", background: "linear-gradient(135deg, rgba(234,179,8,0.25), transparent)" }}>
+            <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-black" style={{ color: "#eab308" }}>جديد</span>
+            <Film className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#eab308" }} />
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#eab308" }}>أفلام أنمي</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">ارفع فيلم أنمي حتى ساعتين بسعر يصل إلى 200 كريدت — عرض بجودة 480p ومشغّل احترافي مريح</p>
           </Link>
 
-          <PaidFeatureGate featureKey="world_cup" to="/world-cup" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-6 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#10b981", background: "linear-gradient(135deg, rgba(16,185,129,0.30), transparent)" }}>
-            <span className="absolute right-3 top-3 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-black text-white">HOT</span>
-            <span className="text-4xl">⚽</span>
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#10b981" }}>كأس العالم</h3>
-            <p className="mt-1 text-sm text-muted-foreground">ادفع 10 كريدت كل شهر للدخول واللعب · خمّن نتيجة الماتش واربح كريدت</p>
+          <PaidFeatureGate featureKey="world_cup" to="/world-cup" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-3 sm:p-4 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#10b981", background: "linear-gradient(135deg, rgba(16,185,129,0.30), transparent)" }}>
+            <span className="absolute left-2 top-2 rounded-full bg-red-500 px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-white">HOT</span>
+            <span className="text-2xl sm:text-3xl">⚽</span>
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#10b981" }}>كأس العالم</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">ادفع 10 كريدت كل شهر للدخول واللعب · خمّن نتيجة الماتش واربح كريدت</p>
           </PaidFeatureGate>
 
-          <Link to="/social" className="group relative overflow-hidden rounded-2xl border-2 p-6 transition-transform hover:scale-[1.01]" style={{ borderColor: "#06b6d4", background: "linear-gradient(135deg, rgba(6,182,212,0.30), transparent)" }}>
-            <span className="absolute right-3 top-3 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black text-white">LIVE</span>
-            <MessageCircle className="h-9 w-9" style={{ color: "#06b6d4" }} />
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#06b6d4" }}>تواصل اجتماعي</h3>
-            <p className="mt-1 text-sm text-muted-foreground">دردشة مباشرة مع كل الزوار · صور · صوت · ملفات · تُحذف بعد 10 ساعات</p>
+          <Link to="/social" className="group relative overflow-hidden rounded-2xl border-2 p-3 sm:p-4 transition-transform hover:scale-[1.01]" style={{ borderColor: "#06b6d4", background: "linear-gradient(135deg, rgba(6,182,212,0.30), transparent)" }}>
+            <span className="absolute left-2 top-2 rounded-full bg-emerald-500 px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-white">LIVE</span>
+            <MessageCircle className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#06b6d4" }} />
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#06b6d4" }}>تواصل اجتماعي</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">دردشة مباشرة مع كل الزوار · صور · صوت · ملفات · تُحذف بعد 10 ساعات</p>
           </Link>
 
           {/* كرت المهمات والمكافآت */}
-          <Link to="/tasks" className="group relative overflow-hidden rounded-2xl border-2 border-purple-500/80 bg-slate-900 p-5 transition-transform hover:scale-[1.01]">
-            <span className="absolute right-3 top-3 rounded-full bg-purple-500 px-2 py-0.5 text-[10px] font-black text-white animate-pulse">
+          <Link to="/tasks" className="group relative overflow-hidden rounded-2xl border-2 border-purple-500/80 bg-slate-900 p-3 sm:p-4 transition-transform hover:scale-[1.01]">
+            <span className="absolute left-2 top-2 rounded-full bg-purple-500 px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-white animate-pulse">
               اربح كريديت
             </span>
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#a855f7" }}>
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#a855f7" }}>
               مركز المهمات والمكافآت 🎯
             </h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
               أكمل المهمات اليومية، شارك الموقع، واربح كريديت مجاني لحسابك فوراً
             </p>
           </Link>
@@ -844,11 +844,11 @@ function Landing() {
           <PaidFeatureGate
             featureKey="draw2d"
             href="https://speed-ink-dream.lovable.app"
-            className="group relative block w-full overflow-hidden rounded-2xl border-2 border-pink-500/70 bg-gradient-to-br from-pink-500/20 to-rose-500/10 p-5 text-right transition-transform hover:scale-[1.01]"
+            className="group relative block w-full overflow-hidden rounded-2xl border-2 border-pink-500/70 bg-gradient-to-br from-pink-500/20 to-rose-500/10 p-3 sm:p-4 text-right transition-transform hover:scale-[1.01]"
           >
-            <span className="text-3xl">🎨</span>
-            <h3 className="mt-3 text-lg font-black text-pink-400">ارسم بسهولة وأنميشن 2D</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <span className="text-2xl sm:text-3xl">🎨</span>
+            <h3 className="mt-2 text-sm font-black sm:text-base text-pink-400">ارسم بسهولة وأنميشن 2D</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
               30 كريدت لكل ساعة · وخلفيات أنمي رهيبة
             </p>
           </PaidFeatureGate>
@@ -856,14 +856,14 @@ function Landing() {
           {/* زر المانجا */}
           <Link
             to="/manga"
-            className="group relative block w-full overflow-hidden rounded-2xl border-2 border-amber-500/60 bg-gradient-to-br from-amber-500/15 to-orange-500/10 p-5 text-right transition-transform hover:scale-[1.01]"
+            className="group relative block w-full overflow-hidden rounded-2xl border-2 border-amber-500/60 bg-gradient-to-br from-amber-500/15 to-orange-500/10 p-3 sm:p-4 text-right transition-transform hover:scale-[1.01]"
           >
-            <span className="absolute right-3 top-3 rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-black text-white">
+            <span className="absolute left-2 top-2 rounded-full bg-green-600 px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-white">
               متاح الآن
             </span>
-            <span className="text-3xl">📖</span>
-            <h3 className="mt-3 text-lg font-black text-amber-600">استوديو المانجا</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <span className="text-2xl sm:text-3xl">📖</span>
+            <h3 className="mt-2 text-sm font-black sm:text-base text-amber-600">استوديو المانجا</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
               ارسم مانجا بالألوان · أقلام وفرش ومكتبة عناصر · لوحات وفقاعات حوار وأنميشن بالإطارات
             </p>
           </Link>
@@ -871,14 +871,14 @@ function Landing() {
           {/* 🎡 عجلة الحظ — مقفولة مؤقتاً (عشان تفتحها تاني رجّع الـ Link لـ /wheel) */}
           <div
             aria-disabled="true"
-            className="relative cursor-not-allowed overflow-hidden rounded-2xl border-2 border-border bg-card p-5 opacity-60"
+            className="relative cursor-not-allowed overflow-hidden rounded-2xl border-2 border-border bg-card p-3 sm:p-4 opacity-60"
           >
-            <span className="absolute right-3 top-3 rounded-full bg-muted px-2 py-0.5 text-[10px] font-black text-muted-foreground">
+            <span className="absolute left-2 top-2 rounded-full bg-muted px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-muted-foreground">
               مغلق مؤقتاً
             </span>
-            <span className="text-3xl grayscale">🎡</span>
-            <h3 className="mt-3 text-lg font-black text-muted-foreground">عجلة الحظ</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <span className="text-2xl sm:text-3xl grayscale">🎡</span>
+            <h3 className="mt-2 text-sm font-black sm:text-base text-muted-foreground">عجلة الحظ</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
               مقفولة مؤقتاً وهتتفتح قريباً 🔒
             </p>
           </div>
@@ -886,14 +886,14 @@ function Landing() {
           {/* جرافيك ديزاين */}
           <Link
             to="/graphic-design"
-            className="group relative overflow-hidden rounded-2xl border-2 border-red-500/80 bg-gradient-to-br from-red-600/25 to-red-900/10 p-5 transition-transform hover:scale-[1.01]"
+            className="group relative overflow-hidden rounded-2xl border-2 border-red-500/80 bg-gradient-to-br from-red-600/25 to-red-900/10 p-3 sm:p-4 transition-transform hover:scale-[1.01]"
           >
-            <span className="absolute right-3 top-3 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse">
+            <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-white animate-pulse">
               جديد
             </span>
-            <span className="text-3xl">🖌️</span>
-            <h3 className="mt-3 text-lg font-black text-red-500">جرافيك ديزاين</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <span className="text-2xl sm:text-3xl">🖌️</span>
+            <h3 className="mt-2 text-sm font-black sm:text-base text-red-500">جرافيك ديزاين</h3>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
               اكسب فلوس من جرافيك ديزاين وبيع للناس، وبيع لوحات أنمي ولوحات وكتابة لوحات وشركات ونصوص
             </p>
           </Link>
@@ -901,29 +901,29 @@ function Landing() {
           {/* استوديو النماذج — إنشاء نموذج ذكاء اصطناعي مخصص (جديد) */}
           <Link
             to="/model-studio"
-            className="group relative overflow-hidden rounded-2xl border-2 p-6 transition-transform hover:scale-[1.01]"
+            className="group relative overflow-hidden rounded-2xl border-2 p-3 sm:p-4 transition-transform hover:scale-[1.01]"
             style={{ borderColor: "#84cc16", background: "linear-gradient(135deg, rgba(132,204,22,0.25), transparent)" }}
           >
             <span
-              className="absolute right-3 top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black"
+              className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-black"
               style={{ color: "#84cc16" }}
             >
               جديد
             </span>
-            <Cpu className="h-10 w-10" style={{ color: "#84cc16" }} />
-            <h3 className="mt-3 text-lg font-black" style={{ color: "#84cc16" }}>
+            <Cpu className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#84cc16" }} />
+            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#84cc16" }}>
               إنشاء نموذج ذكاء اصطناعي مخصص
             </h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
               درّب نموذج شخصية خاص بك على السحابة (مثل Gemini)، وابيعه أو استخدمه في التوليد — 10 صور فقط واسم الشخصية
             </p>
           </Link>
 
           {/* المزيد — قسم قابل للطي يجمع القرآن / تقديم إدارة / تقديم مطور */}
-          <div className="md:col-span-2">
+          <div className="col-span-full">
             <button
               onClick={() => setShowMore(!showMore)}
-              className="flex w-full items-center justify-between rounded-2xl border-2 border-border bg-card px-5 py-4 text-base font-black transition-colors hover:border-gold"
+              className="flex w-full items-center justify-between rounded-2xl border-2 border-border bg-card px-4 py-3 text-sm font-black sm:text-base transition-colors hover:border-gold"
             >
               <span className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-gold" /> المزيد من الخدمات
@@ -937,15 +937,15 @@ function Landing() {
                   href="https://anime-forge-quran.lovable.app/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-5 text-center transition-colors hover:border-gold"
+                  className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-3 sm:p-4 text-center transition-colors hover:border-gold"
                 >
-                  <span className="text-3xl">📖</span>
+                  <span className="text-2xl sm:text-3xl">📖</span>
                   <span className="font-black">قراءة القرآن الكريم</span>
                 </a>
 
                 <Link
                   to="/apply-admin"
-                  className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-5 text-center transition-colors hover:border-gold"
+                  className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-3 sm:p-4 text-center transition-colors hover:border-gold"
                 >
                   <Shield className="h-7 w-7 text-gold" />
                   <span className="font-black">تقديم إدارة — 500 كريدت شهرياً</span>
@@ -953,7 +953,7 @@ function Landing() {
 
                 <Link
                   to="/apply-developer"
-                  className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-5 text-center transition-colors hover:border-gold"
+                  className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card p-3 sm:p-4 text-center transition-colors hover:border-gold"
                 >
                   <Code2 className="h-7 w-7 text-gold" />
                   <span className="font-black">تقديم مطوّر — 25% من الأرباح</span>
@@ -963,22 +963,22 @@ function Landing() {
           </div>
 
           {/* 👑 اشتراكات وباقات كريديت — مفتوحة */}
-          <div className="md:col-span-2">
+          <div className="col-span-full">
             <Link
               to="/subscriptions"
-              className="group relative block w-full overflow-hidden rounded-2xl border-2 border-gold bg-gradient-to-br from-gold/25 via-gold/10 to-transparent px-5 py-4 shadow-gold transition-transform hover:scale-[1.01]"
+              className="group relative block w-full overflow-hidden rounded-2xl border-2 border-gold bg-gradient-to-br from-gold/25 via-gold/10 to-transparent px-4 py-3 shadow-gold transition-transform hover:scale-[1.01]"
             >
               <span className="flex items-center gap-2 text-base font-black text-gradient-gold">
                 <Crown className="h-6 w-6 text-gold" /> اشتراكات وباقات كريديت
               </span>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
                 اشحن كريديت أو اشترك في باقة — الدفع بفودافون كاش أو WE Pay
               </p>
             </Link>
           </div>
         </div>
 
-        <div className="mt-6 space-y-3">
+        <div className="mx-auto mt-5 max-w-xl space-y-2.5">
           {/* زر تنزيل التطبيق على جهازك — أبيض (بنغيّر ألوان الزر الداخلي من هنا) */}
           <div className="[&_button]:!border-white [&_button]:!bg-white [&_button]:!bg-none [&_button]:!text-slate-900 [&_button]:!shadow-lg [&_button:hover]:!bg-white/90 [&_button_svg]:!text-slate-900">
             <InstallAppButton />
@@ -988,7 +988,7 @@ function Landing() {
           <a
             href="/app-release.apk"
             download="AnimeForge.apk"
-            className="w-full rounded-2xl border-2 border-white bg-white py-4 text-base font-black text-slate-900 shadow-lg flex items-center justify-center gap-2 hover:scale-[1.01] hover:bg-white/90 transition"
+            className="w-full rounded-2xl border-2 border-white bg-white py-3 text-sm font-black text-slate-900 sm:text-base shadow-lg flex items-center justify-center gap-2 hover:scale-[1.01] hover:bg-white/90 transition"
           >
             <Download className="h-5 w-5 text-emerald-600" />
             تحميل تطبيق انمي فورج (APK) مباشرة على جهازك
@@ -999,7 +999,7 @@ function Landing() {
             href="https://anime-forge-glb-1440p.lovable.app/"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full rounded-2xl border-2 border-white bg-white py-4 text-base font-black text-slate-900 shadow-lg flex items-center justify-center gap-2 hover:scale-[1.01] hover:bg-white/90 transition"
+            className="w-full rounded-2xl border-2 border-white bg-white py-3 text-sm font-black text-slate-900 sm:text-base shadow-lg flex items-center justify-center gap-2 hover:scale-[1.01] hover:bg-white/90 transition"
           >
             <Palette className="h-5 w-5 text-fuchsia-600" />
             صنع شخصيات وأنميشن — مجاني بالكامل
@@ -1010,9 +1010,9 @@ function Landing() {
             href="https://anime-forge-boxes-leguce.lovable.app/"
             target="_blank"
             rel="noopener noreferrer"
-            className="block rounded-2xl border-2 border-white bg-white p-4 shadow-lg transition-transform hover:scale-[1.01]"
+            className="block rounded-2xl border-2 border-white bg-white p-3 shadow-lg transition-transform hover:scale-[1.01]"
           >
-            <div className="flex items-center gap-2 text-slate-900 font-black text-base mb-3">
+            <div className="flex items-center gap-2 text-slate-900 font-black text-sm sm:text-base mb-2">
               <Smartphone className="h-5 w-5 text-sky-600" />
               نزلت لعبة انمي فورج وتحقيقات انمية وكأس العالم
             </div>

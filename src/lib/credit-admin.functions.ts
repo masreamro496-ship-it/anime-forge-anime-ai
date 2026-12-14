@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { lovableDb } from "@/lib/wallet.server";
 
-// كل الاتصال بالداتابيز هنا عبر Lovable Cloud بمعالج keyedFetch الصحيح
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getDb(): any {
   return lovableDb();
@@ -42,8 +41,6 @@ export type SubmitPurchaseInput = {
   fileType: string;
 };
 
-/* ---------- كلمة سر الأدمن (بتتفحص على السيرفر بس) ---------- */
-
 let failedAttempts = 0;
 let lockedUntil = 0;
 
@@ -75,8 +72,6 @@ function assertAdmin(password: unknown) {
   }
   failedAttempts = 0;
 }
-
-/* ---------- أدوات مساعدة ---------- */
 
 type Row = Record<string, unknown>;
 
@@ -116,8 +111,6 @@ async function resolveProofUrl(value: string | null): Promise<string | null> {
   const { data } = await db.storage.from(PROOF_BUCKET).createSignedUrl(path, 3600);
   return (data?.signedUrl as string | undefined) ?? null;
 }
-
-/* ---------- دوال المستخدمين (إرسال طلب شراء كريديت) ---------- */
 
 export const submitCreditPurchaseRequest = createServerFn({ method: "POST" })
   .inputValidator((d: SubmitPurchaseInput) => d)
@@ -169,16 +162,48 @@ export const submitCreditPurchaseRequest = createServerFn({ method: "POST" })
       throw new Error(`فشل رفع صورة الإيصال: ${uploadError.message}`);
     }
 
-    const { error: insertError } = await db.from(REQUESTS_TABLE).insert({
+    const columnAliases: Record<string, string[]> = {
+      user_email: ["email"],
+      credits: ["credit_amount", "credits_amount", "package_credits"],
+      amount_egp: ["price_egp", "amount", "price"],
+      method: ["payment_method"],
+      transaction_number: ["transaction_id", "tx_number", "reference", "reference_number"],
+      proof_path: ["receipt_path", "proof_url", "receipt_url", "screenshot_path", "image_path"],
+    };
+    const optionalColumns = new Set(["user_email", "email"]);
+
+    const payload: Record<string, unknown> = {
       user_id: userId,
-      user_email: data.userEmail?.trim() || null,
+      ...(data.userEmail?.trim() ? { user_email: data.userEmail.trim() } : {}),
       credits,
       amount_egp: amountEgp,
       method: data.method,
       transaction_number: txn,
       proof_path: proofPath,
       status: "pending",
-    });
+    };
+
+    let insertError: { code?: string; message?: string } | null = null;
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const res = await db.from(REQUESTS_TABLE).insert(payload);
+      insertError = res.error;
+      if (!insertError) break;
+
+      const missingColMatch = insertError.message?.match(/Could not find the '([^']+)' column/);
+      const missingCol = missingColMatch?.[1];
+      if (!missingCol || !(missingCol in payload)) break;
+
+      const value = payload[missingCol];
+      delete payload[missingCol];
+
+      const nextAlias = columnAliases[missingCol]?.shift();
+      if (nextAlias) {
+        payload[nextAlias] = value;
+      } else if (!optionalColumns.has(missingCol)) {
+        break;
+      }
+    }
 
     if (insertError) {
       await db.storage.from(PROOF_BUCKET).remove([proofPath]);
@@ -192,9 +217,6 @@ export const submitCreditPurchaseRequest = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-/* ---------- دوال الإدارة ---------- */
-
-// تسجيل دخول الأدمن (تحقق من كلمة السر)
 export const adminLogin = createServerFn({ method: "POST" })
   .inputValidator((d: { password: string }) => d)
   .handler(async ({ data }) => {
@@ -202,7 +224,6 @@ export const adminLogin = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-// عدد الطلبات الجديدة (للتنبيه في الصفحة الرئيسية)
 export const adminCountPending = createServerFn({ method: "POST" })
   .inputValidator((d: { password: string }) => d)
   .handler(async ({ data }) => {
@@ -219,7 +240,6 @@ export const adminCountPending = createServerFn({ method: "POST" })
     return (count as number | null) ?? 0;
   });
 
-// قائمة الطلبات حسب الحالة
 export const adminListRequests = createServerFn({ method: "POST" })
   .inputValidator((d: { password: string; status: RequestStatus }) => d)
   .handler(async ({ data }) => {
@@ -267,7 +287,6 @@ export const adminListRequests = createServerFn({ method: "POST" })
     return result;
   });
 
-// قبول أو رفض طلب (القبول بيضيف الكريديت تلقائياً عن طريق الدالة)
 export const adminReviewRequest = createServerFn({ method: "POST" })
   .inputValidator((d: { password: string; requestId: string; approve: boolean; note?: string | null }) => d)
   .handler(async ({ data }) => {

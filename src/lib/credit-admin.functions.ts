@@ -162,6 +162,7 @@ export const submitCreditPurchaseRequest = createServerFn({ method: "POST" })
       throw new Error(`فشل رفع صورة الإيصال: ${uploadError.message}`);
     }
 
+    // يتعرف تلقائياً على أسماء الأعمدة الموجودة في جدول lv_purchase_requests ويتخطى غير الموجود
     const columnAliases: Record<string, string[]> = {
       user_email: ["email"],
       credits: ["credit_amount", "credits_amount", "package_credits"],

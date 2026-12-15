@@ -112,7 +112,11 @@ export const Route = createFileRoute("/")({
           alternateName: "Anime Forge",
           url: "https://anime-forge-anime-ai.lovable.app/",
           logo: "https://anime-forge-anime-ai.lovable.app/favicon.ico",
-          sameAs: [],
+          sameAs: [
+            "https://www.tiktok.com/@animeforge_ar",
+            "https://youtube.com/@khalidhaider-animation",
+            "https://x.com/animenowforge1",
+          ],
           description:
             "انمي فورج منصة عربية لتوليد ومشاهدة وبيع محتوى الأنمي بالذكاء الاصطناعي.",
         }),
@@ -184,12 +188,55 @@ function useLiveVisitors() {
   return count;
 }
 
+/* =========================================================
+   المطورين حاليًا — بيتحسب بس المطوّر المسجّل دخول بإيميله
+   كل الزوار بيشوفوا العدد، لكن اللي بيعمل track هو حساب المطوّر بس.
+   ========================================================= */
+
+const LIVE_DEVELOPER_EMAIL = "khalidassdapdop@gmail.com";
+
+function useLiveDevelopers(isDeveloper: boolean) {
+  const [count, setCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    const presenceKey = isDeveloper
+      ? LIVE_DEVELOPER_EMAIL
+      : `viewer-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+
+    const channel = supabase.channel("site-live-developers", {
+      config: { presence: { key: presenceKey } },
+    });
+
+    channel
+      .on("presence", { event: "sync" }, () => {
+        setCount(Object.keys(channel.presenceState()).length);
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED" && isDeveloper) {
+          await channel.track({ joined_at: Date.now() });
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isDeveloper]);
+
+  return count;
+}
+
 function LiveVisitorsBadge() {
-  const count = useLiveVisitors();
+  const { user } = useAuth();
+  const visitors = useLiveVisitors();
+
+  const email = ((user as { email?: string | null } | null)?.email || "").trim().toLowerCase();
+  const isDeveloper = email === LIVE_DEVELOPER_EMAIL;
+  const developers = useLiveDevelopers(isDeveloper);
 
   return (
     <div className="container mx-auto px-4 pt-4">
-      <div className="flex justify-center">
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {/* 🟢 نشيطين حاليًا */}
         <div
           className="inline-flex items-center gap-2 rounded-full border border-emerald-500/50 bg-emerald-500/10 px-3 py-1.5 text-xs font-black text-emerald-400"
           aria-live="polite"
@@ -200,9 +247,112 @@ function LiveVisitorsBadge() {
           </span>
           <span>نشيطين حاليًا</span>
           <span className="min-w-[1.5ch] text-center text-sm text-foreground">
-            {count === null ? "…" : count}
+            {visitors === null ? "…" : visitors}
           </span>
         </div>
+
+        {/* 🟡 المطورين حاليًا */}
+        <div
+          className="inline-flex items-center gap-2 rounded-full border border-yellow-400/60 bg-yellow-400/10 px-3 py-1.5 text-xs font-black text-yellow-400"
+          aria-live="polite"
+        >
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-yellow-300 opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-yellow-400" />
+          </span>
+          <span>المطورين حاليًا</span>
+          <span className="min-w-[1.5ch] text-center text-sm text-foreground">
+            {developers === null ? "…" : developers}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   تابعنا — أيقونات السوشيال (SVG مباشرة عشان مفيش اعتماد على نسخة lucide)
+   ========================================================= */
+
+function TikTokIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.2V2h-3.4v13.4a2.9 2.9 0 1 1-2-2.8V9.1a6.3 6.3 0 1 0 5.4 6.3V8.9a8.2 8.2 0 0 0 4.8 1.5V7a4.8 4.8 0 0 1-1-.3z" />
+    </svg>
+  );
+}
+
+function YouTubeIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z" />
+    </svg>
+  );
+}
+
+function XIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z" />
+    </svg>
+  );
+}
+
+const SOCIAL_LINKS = [
+  {
+    name: "تيك توك",
+    handle: "@animeforge_ar",
+    href: "https://www.tiktok.com/@animeforge_ar",
+    Icon: TikTokIcon,
+    color: "#ec4899",
+  },
+  {
+    name: "يوتيوب",
+    handle: "@khalidhaider-animation",
+    href: "https://youtube.com/@khalidhaider-animation?si=NeSVE0dkRutgLJjB",
+    Icon: YouTubeIcon,
+    color: "#ef4444",
+  },
+  {
+    name: "تويتر (X)",
+    handle: "@animenowforge1",
+    href: "https://x.com/animenowforge1",
+    Icon: XIcon,
+    color: "#38bdf8",
+  },
+];
+
+function FollowUsSection() {
+  return (
+    <div className="col-span-full">
+      <div className="rounded-2xl border-2 border-gold/60 bg-gradient-to-br from-gold/15 via-primary/5 to-transparent p-4 text-center sm:p-5">
+        <h2 className="text-lg font-black text-gradient-gold sm:text-xl">تابعنا</h2>
+
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+          {SOCIAL_LINKS.map(({ name, handle, href, Icon, color }) => (
+            <a
+              key={name}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 rounded-xl border-2 bg-card px-3 py-3 text-sm font-black transition-transform hover:scale-[1.02]"
+              style={{ borderColor: color, color }}
+            >
+              <Icon className="h-5 w-5 shrink-0" />
+              <span className="flex flex-col items-start leading-tight">
+                <span>{name}</span>
+                <span dir="ltr" className="text-[11px] font-bold text-muted-foreground">
+                  {handle}
+                </span>
+              </span>
+            </a>
+          ))}
+        </div>
+
+        <p className="mt-4 text-sm font-black text-foreground">تابعنا لتلقي كل شيء</p>
+        <p className="mt-1 text-xs font-bold leading-6 text-muted-foreground sm:text-sm">
+          وتحديث رمضان سنعمل بث مباشر في قناة <span className="text-gold">khalidhaider</span> على يوتيوب
+        </p>
       </div>
     </div>
   );
@@ -717,7 +867,7 @@ function Landing() {
         انمي فورج Anime Forge — مشاهدة انمي مترجم اونلاين وتوليد أنمي بالذكاء الاصطناعي
       </h1>
 
-      {/* 🟢 نشيطين حاليًا — أول حاجة فوق (زوار حقيقيين) */}
+      {/* 🟢 نشيطين حاليًا + 🟡 المطورين حاليًا — أول حاجة فوق */}
       <LiveVisitorsBadge />
 
       {/* 🔔 تنبيه طلبات الكريديت — للأدمن بس */}
@@ -918,6 +1068,9 @@ function Landing() {
               درّب نموذج شخصية خاص بك على السحابة (مثل Gemini)، وابيعه أو استخدمه في التوليد — 10 صور فقط واسم الشخصية
             </p>
           </Link>
+
+          {/* 📣 تابعنا — فوق "المزيد من الخدمات" */}
+          <FollowUsSection />
 
           {/* المزيد — قسم قابل للطي يجمع القرآن / تقديم إدارة / تقديم مطور */}
           <div className="col-span-full">

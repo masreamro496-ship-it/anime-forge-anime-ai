@@ -1,9 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { getRequestHeader } from "@tanstack/react-start/server";
 
-// قاعدة البيانات القديمة: تُستخدم فقط للتحقق من تسجيل الدخول
+// قاعدة البيانات الأولى: تُستخدم فقط للتحقق من تسجيل الدخول وقراءة الكريدت القديم
 const OLD_URL = "https://ximllvsgpfeqmhharjin.supabase.co";
 const OLD_KEY = "sb_publishable_gjpclJMqOF6g74NMKVEM9Q_ndgM4rqX";
+
+// قاعدة البيانات الثانية: فيها المحفظة بالكامل (الرابط عام، المفتاح السري من الأسرار)
+const WALLET_URL = "https://mmuglsgykzauelqhgfjm.supabase.co";
 
 function keyedFetch(key: string) {
   return (input: RequestInfo | URL, init?: RequestInit) => {
@@ -44,12 +47,12 @@ export async function readOldCredits(token: string, userId: string) {
   }
 }
 
-/** Privileged client for the Lovable database. */
+/** Privileged client for the wallet database (second Supabase project). */
 export function lovableDb() {
-  const url = process.env["SUPABASE_URL"]!;
-  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"]!;
+  const key = process.env["SUPABASE_SERVICE_ROLE_KEY_2"];
+  if (!key) throw new Error("missing_wallet_service_key");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return createClient<any>(url, key, {
+  return createClient<any>(WALLET_URL, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: keyedFetch(key) },
   });
@@ -57,13 +60,21 @@ export function lovableDb() {
 
 export async function ensureWallet(userId: string, token: string) {
   const db = lovableDb();
-  const { data: existing, error: readError } = await db.from("lv_wallets").select("balance, welcome_claimed").eq("user_id", userId).maybeSingle();
+  const { data: existing, error: readError } = await db
+    .from("lv_wallets")
+    .select("balance, welcome_claimed")
+    .eq("user_id", userId)
+    .maybeSingle();
   if (readError) throw readError;
   if (existing) return existing as { balance: number; welcome_claimed: boolean };
   const initial = await readOldCredits(token, userId);
   const { error: createError } = await db.rpc("lv_ensure_wallet", { _uid: userId, _initial: initial });
   if (createError) throw createError;
-  const { data, error } = await db.from("lv_wallets").select("balance, welcome_claimed").eq("user_id", userId).single();
+  const { data, error } = await db
+    .from("lv_wallets")
+    .select("balance, welcome_claimed")
+    .eq("user_id", userId)
+    .single();
   if (error) throw error;
   if (!data) throw new Error("wallet_unavailable");
   return data as { balance: number; welcome_claimed: boolean };

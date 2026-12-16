@@ -14,7 +14,6 @@ import {
   ImagePlus,
   Layers,
   Lock,
-  Unlock,
   Eye,
   EyeOff,
   Trash2,
@@ -46,8 +45,12 @@ const FONT_FAMILIES = [
   "Cairo", "Tajawal", "Almarai", "Rubik", "Inter", "Poppins", "Playfair Display",
 ];
 
+// خصائص إضافية لازم تتحفظ مع التصميم (القفل)
+const EXTRA_PROPS = ["lockMovementX", "lockMovementY", "lockScalingX", "lockScalingY", "lockRotation"];
+
 interface LayerMeta {
   id: string;
+  index: number;
   name: string;
   locked: boolean;
   visible: boolean;
@@ -56,11 +59,14 @@ interface LayerMeta {
 function EditorPage() {
   const { project: projectId, template: templateListingId } = useSearch({ from: "/graphic-design/editor" });
   const { user } = useAuth();
-  
+
   // نستخدم any هنا لتجنب استيراد أنواع fabric التي قد تسبب مشاكل أثناء البناء
   const canvasElRef = useRef<HTMLCanvasElement>(null);
+  const workspaceRef = useRef<HTMLElement>(null);
   const fabricCanvasRef = useRef<any>(null);
   const fabricModuleRef = useRef<any>(null);
+  // رقم المشروع المفتوح حالياً (عشان الحفظ يحدّث نفس المشروع ومايعملش نسخ)
+  const savedIdRef = useRef<string | undefined>(undefined);
 
   const [preset, setPreset] = useState(CANVAS_PRESETS[0]);
   const [layers, setLayers] = useState<LayerMeta[]>([]);
@@ -69,8 +75,11 @@ function EditorPage() {
   const [hasSelection, setHasSelection] = useState(false);
   const [title, setTitle] = useState("تصميم بدون عنوان");
   const [saving, setSaving] = useState(false);
-  const [loadingTemplate, setLoadingTemplate] = useState(false);
+  const [loadingDesign, setLoadingDesign] = useState(false);
   const [isFabricLoaded, setIsFabricLoaded] = useState(false);
+  const [initError, setInitError] = useState(false);
+
+  const busy = !isFabricLoaded || loadingDesign;
 
   // 1. تحميل خطوط Google Fonts
   useEffect(() => {
@@ -87,95 +96,148 @@ function EditorPage() {
     };
   }, []);
 
-  // 2. التهيئة الديناميكية لمكتبة Fabric (الحل الجذري للخطأ 500)
-  useEffect(() => {
-    if (typeof window === "undefined" || !canvasElRef.current) return;
-
-    let canvasInstance: any;
-
-    // استيراد المكتبة فقط داخل المتصفح
-    // استخدم حزمة المتصفح الخاصة بـ fabric حتى لا يتم سحب ملف canvas الأصلي (Node) في بناء الخادم
-    import("fabric/dist/fabric.min.js").then((module: any) => {
-      const fabric = module.fabric || module.default || module;
-      fabricModuleRef.current = fabric;
-
-      canvasInstance = new fabric.Canvas(canvasElRef.current, {
-        width: preset.w,
-        height: preset.h,
-        backgroundColor: "#ffffff",
-        preserveObjectStacking: true,
-      });
-      
-      fabricCanvasRef.current = canvasInstance;
-      setIsFabricLoaded(true);
-
-      const refreshLayers = () => {
-        if (!canvasInstance) return;
-        const objs = canvasInstance.getObjects();
-        setLayers(
-          objs.map((o: any, i: number) => ({
-            id: o.__id || String(i),
-            name: o.__name || o.type || `عنصر ${i + 1}`,
-            locked: !!o.lockMovementX,
-            visible: o.visible !== false,
-          })).reverse()
-        );
-      };
-
-      canvasInstance.on("object:added", refreshLayers);
-      canvasInstance.on("object:removed", refreshLayers);
-      canvasInstance.on("object:modified", refreshLayers);
-      
-      canvasInstance.on("selection:created", () => updateSelectionData(canvasInstance));
-      canvasInstance.on("selection:updated", () => updateSelectionData(canvasInstance));
-      canvasInstance.on("selection:cleared", () => setHasSelection(false));
-    });
-
-    return () => {
-      if (canvasInstance) {
-        canvasInstance.dispose();
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preset.w, preset.h]);
+  const refreshLayers = useCallback(() => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas) return;
+    setLayers(
+      canvas.getObjects().map((o: any, i: number) => ({
+        id: o.__id || String(i),
+        index: i,
+        name: o.__name || o.type || `عنصر ${i + 1}`,
+        locked: !!o.lockMovementX,
+        visible: o.visible !== false,
+      })).reverse()
+    );
+  }, []);
 
   const updateSelectionData = (canvas: any) => {
     setHasSelection(true);
     const obj = canvas.getActiveObject();
     if (obj) {
       setSelectedOpacity(obj.opacity ?? 1);
-      setSelectedColor(obj.fill || "#000000");
+      const color = obj.type === "line" ? obj.stroke : obj.fill;
+      setSelectedColor(typeof color === "string" ? color : "#000000");
     }
   };
 
-  // 3. تحميل المشاريع المحفوظة
+  // 2. تهيئة Fabric مرة واحدة فقط داخل المتصفح
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    let cancelled = false;
+    let canvasInstance: any;
+
+    import("fabric/dist/fabric.min.js")
+      .then((module: any) => {
+        if (cancelled || !canvasElRef.current) return;
+
+        const fabric = module.fabric ?? module.default?.fabric ?? module.default ?? module;
+        fabricModuleRef.current = fabric;
+
+        canvasInstance = new fabric.Canvas(canvasElRef.current, {
+          width: CANVAS_PRESETS[0].w,
+          height: CANVAS_PRESETS[0].h,
+          backgroundColor: "#ffffff",
+          preserveObjectStacking: true,
+        });
+        fabricCanvasRef.current = canvasInstance;
+
+        canvasInstance.on("object:added", refreshLayers);
+        canvasInstance.on("object:removed", refreshLayers);
+        canvasInstance.on("object:modified", refreshLayers);
+        canvasInstance.on("selection:created", () => updateSelectionData(canvasInstance));
+        canvasInstance.on("selection:updated", () => updateSelectionData(canvasInstance));
+        canvasInstance.on("selection:cleared", () => setHasSelection(false));
+
+        setIsFabricLoaded(true);
+      })
+      .catch((err) => {
+        console.error("Fabric init failed:", err);
+        if (!cancelled) setInitError(true);
+      });
+
+    return () => {
+      cancelled = true;
+      fabricCanvasRef.current = null;
+      canvasInstance?.dispose();
+    };
+  }, [refreshLayers]);
+
+  // 3. تغيير المقاس من غير ما نمسح التصميم + تصغير العرض ليناسب الشاشة
   useEffect(() => {
     const canvas = fabricCanvasRef.current;
     if (!canvas || !isFabricLoaded) return;
 
+    const fit = () => {
+      const area = workspaceRef.current;
+      if (!area) return;
+      const scale = Math.min(1, (area.clientWidth - 64) / preset.w, (area.clientHeight - 64) / preset.h);
+      const safeScale = Math.max(scale, 0.1);
+      canvas.setDimensions(
+        { width: `${preset.w * safeScale}px`, height: `${preset.h * safeScale}px` },
+        { cssOnly: true }
+      );
+      canvas.calcOffset();
+    };
+
+    canvas.setDimensions({ width: preset.w, height: preset.h });
+    fit();
+    canvas.renderAll();
+
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [preset.w, preset.h, isFabricLoaded]);
+
+  // 4. تحميل المشاريع المحفوظة والقوالب
+  useEffect(() => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas || !isFabricLoaded) return;
+    // المشروع ده اتحفظ للتو ومفتوح بالفعل
+    if (projectId && projectId === savedIdRef.current) return;
+
+    let cancelled = false;
+    savedIdRef.current = undefined;
+
+    const showDesign = (proj: any) =>
+      new Promise<void>((resolve) => {
+        setPreset({ key: "custom", label: "مخصص", w: proj.width, h: proj.height });
+        canvas.loadFromJSON(proj.canvas_json, () => {
+          canvas.renderAll();
+          refreshLayers();
+          resolve();
+        });
+      });
+
     async function loadExisting() {
-      if (projectId) {
-        const { data, error } = await supabase.from("gd_projects").select("*").eq("id", projectId).single();
-        if (!error && data) {
-          setTitle(data.title);
-          setPreset({ key: "custom", label: "مخصص", w: data.width, h: data.height });
-          canvas.loadFromJSON(data.canvas_json, () => canvas.renderAll());
+      if (!projectId && !templateListingId) return;
+      setLoadingDesign(true);
+      try {
+        let id = projectId;
+        if (!id) {
+          const { data: listing, error } = await supabase.from("gd_listings").select("project_id").eq("id", templateListingId!).single();
+          if (error || !listing?.project_id) throw error ?? new Error("Template not found");
+          id = listing.project_id as string;
         }
-      } else if (templateListingId) {
-        setLoadingTemplate(true);
-        const { data: listing } = await supabase.from("gd_listings").select("project_id").eq("id", templateListingId).single();
-        if (listing?.project_id) {
-          const { data: proj } = await supabase.from("gd_projects").select("*").eq("id", listing.project_id).single();
-          if (proj) {
-            setTitle(proj.title + " (نسخة)");
-            canvas.loadFromJSON(proj.canvas_json, () => canvas.renderAll());
-          }
-        }
-        setLoadingTemplate(false);
+        const { data: proj, error } = await supabase.from("gd_projects").select("*").eq("id", id!).single();
+        if (error || !proj) throw error ?? new Error("Project not found");
+        if (cancelled) return;
+
+        setTitle(projectId ? proj.title : `${proj.title} (نسخة)`);
+        await showDesign(proj);
+        if (!cancelled) savedIdRef.current = projectId;
+      } catch (e) {
+        console.error(e);
+        if (!cancelled) alert("مقدرناش نفتح التصميم ده.");
+      } finally {
+        if (!cancelled) setLoadingDesign(false);
       }
     }
     loadExisting();
-  }, [projectId, templateListingId, isFabricLoaded]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, templateListingId, isFabricLoaded, refreshLayers]);
 
   // أدوات الإضافة
   const addText = useCallback(() => {
@@ -184,13 +246,14 @@ function EditorPage() {
     if (!fabric || !canvas) return;
 
     const text = new fabric.Textbox("اكتب نصك هنا", {
-      left: canvas.width / 2 - 100,
+      left: canvas.width / 2 - 150,
       top: canvas.height / 2 - 20,
       fontSize: 42,
       fontFamily: FONT_FAMILIES[0],
       fill: "#111111",
       width: 300,
-      textAlign: "center"
+      textAlign: "center",
+      direction: "rtl",
     });
     canvas.add(text);
     canvas.setActiveObject(text);
@@ -202,11 +265,11 @@ function EditorPage() {
     if (!fabric || !canvas) return;
 
     let obj;
-    const common = { 
-      left: canvas.width / 2 - 75, 
-      top: canvas.height / 2 - 75, 
-      fill: "#ef4444", 
-      width: 150, 
+    const common = {
+      left: canvas.width / 2 - 75,
+      top: canvas.height / 2 - 75,
+      fill: "#ef4444",
+      width: 150,
       height: 150,
       rx: shapeType === "rect" ? 10 : 0, // حواف ناعمة للمربع
       ry: shapeType === "rect" ? 10 : 0
@@ -216,26 +279,29 @@ function EditorPage() {
     if (shapeType === "circle") obj = new fabric.Circle({ ...common, radius: 75 });
     if (shapeType === "triangle") obj = new fabric.Triangle(common);
     if (shapeType === "line") obj = new fabric.Line([50, 50, 250, 50], { left: canvas.width / 2 - 100, top: canvas.height / 2, stroke: "#ef4444", strokeWidth: 8 });
-    
+
     if (obj) {
       canvas.add(obj);
       canvas.setActiveObject(obj);
     }
   }, []);
 
+  // الصورة تتقرأ كـ data URL عشان تفضل موجودة بعد الحفظ (رابط blob بيموت)
   const uploadImage = useCallback((file: File) => {
     const fabric = fabricModuleRef.current;
     const canvas = fabricCanvasRef.current;
     if (!fabric || !canvas) return;
 
-    const url = URL.createObjectURL(file);
-    fabric.Image.fromURL(url, (img: any) => {
-      img.scaleToWidth(Math.min(300, canvas.width - 40));
-      img.set({ left: canvas.width / 2 - img.getScaledWidth() / 2, top: canvas.height / 2 - img.getScaledHeight() / 2 });
-      canvas.add(img);
-      canvas.setActiveObject(img);
-      URL.revokeObjectURL(url);
-    });
+    const reader = new FileReader();
+    reader.onload = () => {
+      fabric.Image.fromURL(reader.result as string, (img: any) => {
+        img.scaleToWidth(Math.min(300, canvas.width - 40));
+        img.set({ left: canvas.width / 2 - img.getScaledWidth() / 2, top: canvas.height / 2 - img.getScaledHeight() / 2 });
+        canvas.add(img);
+        canvas.setActiveObject(img);
+      });
+    };
+    reader.readAsDataURL(file);
   }, []);
 
   // تعديل الخصائص
@@ -260,13 +326,17 @@ function EditorPage() {
     }
   };
 
-  const setFontFamily = (font: string) => {
+  const setFontFamily = async (font: string) => {
     const canvas = fabricCanvasRef.current;
     const obj = canvas?.getActiveObject();
-    if (obj && obj.type === "textbox") {
-      obj.set("fontFamily", font);
-      canvas.renderAll();
-    }
+    if (!obj || obj.type !== "textbox") return;
+
+    // نستنى الخط يحمّل قبل الرسم
+    await document.fonts.load(`42px "${font}"`, obj.text).catch(() => {});
+    fabricModuleRef.current?.util.clearFabricFontCache(font);
+    obj.set("fontFamily", font);
+    obj.initDimensions();
+    canvas.requestRenderAll();
   };
 
   // التحكم بالطبقات
@@ -279,19 +349,39 @@ function EditorPage() {
       case "forward": canvas.bringForward(obj); break;
       case "backward": canvas.sendBackwards(obj); break;
       case "delete": canvas.remove(obj); canvas.discardActiveObject(); break;
-      case "toggleLock":
+      case "toggleLock": {
         const locked = !!obj.lockMovementX;
         obj.set({ lockMovementX: !locked, lockMovementY: !locked, lockScalingX: !locked, lockScalingY: !locked, lockRotation: !locked });
         break;
+      }
       case "toggleVisible":
         obj.set({ visible: obj.visible === false });
         canvas.discardActiveObject();
         break;
     }
     canvas.renderAll();
+    refreshLayers();
   };
 
-  // التصدير (مُحسّن)
+  const selectLayer = (index: number) => {
+    const canvas = fabricCanvasRef.current;
+    const obj = canvas?.getObjects()[index];
+    if (!obj || obj.visible === false) return;
+    canvas.setActiveObject(obj);
+    canvas.renderAll();
+  };
+
+  const toggleLayerVisibility = (index: number) => {
+    const canvas = fabricCanvasRef.current;
+    const obj = canvas?.getObjects()[index];
+    if (!obj) return;
+    obj.set({ visible: obj.visible === false });
+    canvas.discardActiveObject();
+    canvas.renderAll();
+    refreshLayers();
+  };
+
+  // التصدير
   const exportImage = (format: "png" | "jpeg", ext: string) => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
@@ -305,17 +395,17 @@ function EditorPage() {
   const exportPDF = async () => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
-    
+
     // تحميل jsPDF ديناميكياً لتجنب مشاكل السيرفر
     const { default: jsPDF } = await import("jspdf");
-    
+
     const dataUrl = canvas.toDataURL({ format: "png", multiplier: 2 });
     const pdf = new jsPDF({
       orientation: canvas.width > canvas.height ? "landscape" : "portrait",
       unit: "px",
       format: [canvas.width, canvas.height],
     });
-    pdf.addImage(dataUrl, "PNG", 0, 0, canvas.width, canvas.height);
+    pdf.addImage(dataUrl, "PNG", 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
     pdf.save(`${title}.pdf`);
   };
 
@@ -326,30 +416,39 @@ function EditorPage() {
       return;
     }
     const canvas = fabricCanvasRef.current;
-    if (!canvas) return;
-    
+    if (!canvas || busy) return;
+
     setSaving(true);
     try {
-      const canvasJson = canvas.toJSON();
-      const thumbnail = canvas.toDataURL({ format: "png", multiplier: 0.3 });
+      const payload = {
+        title,
+        canvas_json: canvas.toJSON(EXTRA_PROPS),
+        width: preset.w,
+        height: preset.h,
+        thumbnail_url: canvas.toDataURL({ format: "png", multiplier: 0.3 }),
+      };
 
-      if (projectId) {
-        await supabase
+      if (savedIdRef.current) {
+        const { error } = await supabase
           .from("gd_projects")
-          .update({ title, canvas_json: canvasJson, width: preset.w, height: preset.h, thumbnail_url: thumbnail, updated_at: new Date().toISOString() })
-          .eq("id", projectId);
+          .update({ ...payload, updated_at: new Date().toISOString() })
+          .eq("id", savedIdRef.current)
+          .select("id")
+          .single();
+        if (error) throw error;
       } else {
         const { data, error } = await supabase
           .from("gd_projects")
-          .insert({ owner_id: user.id, title, canvas_json: canvasJson, width: preset.w, height: preset.h, thumbnail_url: thumbnail })
+          .insert({ owner_id: user.id, ...payload })
           .select("id")
           .single();
-        if (!error && data) {
-          window.history.replaceState(null, "", `/graphic-design/editor?project=${data.id}`);
-        }
+        if (error || !data) throw error ?? new Error("Insert failed");
+        savedIdRef.current = data.id;
+        window.history.replaceState(window.history.state, "", `/graphic-design/editor?project=${data.id}`);
       }
       alert("تم حفظ التصميم بنجاح! ✅");
     } catch (e) {
+      console.error(e);
       alert("حصل خطأ أثناء الحفظ، يرجى المحاولة مرة أخرى.");
     } finally {
       setSaving(false);
@@ -378,8 +477,14 @@ function EditorPage() {
           <select
             className="rounded-lg border border-white/10 bg-neutral-800 px-3 py-2 text-sm font-medium text-white outline-none transition-colors hover:bg-neutral-700"
             value={preset.key}
-            onChange={(e) => setPreset(CANVAS_PRESETS.find((p) => p.key === e.target.value)!)}
+            onChange={(e) => {
+              const next = CANVAS_PRESETS.find((p) => p.key === e.target.value);
+              if (next) setPreset(next);
+            }}
           >
+            {preset.key === "custom" && (
+              <option value="custom">مخصص ({preset.w}×{preset.h})</option>
+            )}
             {CANVAS_PRESETS.map((p) => (
               <option key={p.key} value={p.key}>
                 {p.label} ({p.w}×{p.h})
@@ -391,20 +496,23 @@ function EditorPage() {
             <button className="flex items-center gap-2 rounded-lg border border-white/10 bg-neutral-800 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-neutral-700">
               <Download className="h-4 w-4" /> تصدير
             </button>
-            <div className="absolute left-0 top-full mt-2 hidden w-36 flex-col overflow-hidden rounded-xl border border-white/10 bg-neutral-800 shadow-xl group-hover:flex z-50">
-              <button onClick={() => exportImage('png', 'png')} className="px-4 py-2.5 text-right text-sm font-medium hover:bg-white/10 hover:text-red-400 transition-colors">صورة PNG</button>
-              <button onClick={() => exportImage('jpeg', 'jpg')} className="px-4 py-2.5 text-right text-sm font-medium hover:bg-white/10 hover:text-red-400 transition-colors">صورة JPG</button>
-              <div className="h-px w-full bg-white/10" />
-              <button onClick={exportPDF} className="px-4 py-2.5 text-right text-sm font-medium hover:bg-white/10 hover:text-red-400 transition-colors">ملف PDF</button>
+            {/* pt-2 بدل mt-2 عشان القائمة ماتختفيش وانت بتنزل بالماوس */}
+            <div className="absolute left-0 top-full z-50 hidden pt-2 group-hover:block group-focus-within:block">
+              <div className="flex w-36 flex-col overflow-hidden rounded-xl border border-white/10 bg-neutral-800 shadow-xl">
+                <button onClick={() => exportImage('png', 'png')} className="px-4 py-2.5 text-right text-sm font-medium hover:bg-white/10 hover:text-red-400 transition-colors">صورة PNG</button>
+                <button onClick={() => exportImage('jpeg', 'jpg')} className="px-4 py-2.5 text-right text-sm font-medium hover:bg-white/10 hover:text-red-400 transition-colors">صورة JPG</button>
+                <div className="h-px w-full bg-white/10" />
+                <button onClick={exportPDF} className="px-4 py-2.5 text-right text-sm font-medium hover:bg-white/10 hover:text-red-400 transition-colors">ملف PDF</button>
+              </div>
             </div>
           </div>
 
-          <button 
-            onClick={saveProject} 
-            disabled={saving} 
+          <button
+            onClick={saveProject}
+            disabled={saving || busy}
             className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-red-600 to-red-500 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-red-500/20 transition-all hover:scale-105 hover:from-red-500 hover:to-red-400 disabled:pointer-events-none disabled:opacity-50"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} 
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             حفظ التصميم
           </button>
         </div>
@@ -412,7 +520,7 @@ function EditorPage() {
 
       {/* 🎨 منطقة العمل (Workspace) */}
       <div className="flex flex-1 overflow-hidden">
-        
+
         {/* شريط الأدوات الأيسر (Toolbar) */}
         <aside className="flex w-20 flex-col items-center gap-4 border-l border-white/10 bg-neutral-900/30 py-6 overflow-y-auto custom-scrollbar">
           <ToolBtn icon={Type} label="نص" onClick={addText} />
@@ -422,7 +530,7 @@ function EditorPage() {
           <ToolBtn icon={TriangleIcon} label="مثلث" onClick={() => addShape("triangle")} />
           <ToolBtn icon={Minus} label="خط" onClick={() => addShape("line")} />
           <div className="h-px w-8 bg-white/10 my-1" />
-          
+
           <label className="group flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-3 text-white/50 transition-all hover:bg-white/5 hover:text-red-400">
             <ImagePlus className="h-6 w-6 transition-transform group-hover:scale-110" />
             <span className="text-[10px] font-bold">صورة</span>
@@ -441,29 +549,37 @@ function EditorPage() {
         </aside>
 
         {/* لوحة الرسم (Canvas Area) */}
-        <main className="relative flex flex-1 items-center justify-center bg-neutral-950 p-8 overflow-auto">
+        <main ref={workspaceRef} className="relative flex flex-1 items-center justify-center bg-neutral-950 p-8 overflow-hidden">
           {/* نمط المربعات لتمثيل الشفافية (Checkerboard background) */}
           <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'linear-gradient(45deg, #333 25%, transparent 25%), linear-gradient(-45deg, #333 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #333 75%), linear-gradient(-45deg, transparent 75%, #333 75%)', backgroundSize: '20px 20px', backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px' }} />
-          
-          {loadingTemplate || !isFabricLoaded ? (
-            <div className="flex flex-col items-center gap-4 z-10">
-              <Loader2 className="h-10 w-10 animate-spin text-red-500" />
-              <p className="text-sm font-medium text-white/60">جاري تجهيز مساحة العمل...</p>
-            </div>
-          ) : (
-            <div className="relative z-10 shadow-2xl shadow-black/50 ring-1 ring-white/10 transition-all duration-300">
-              <canvas ref={canvasElRef} className="rounded-sm" />
+
+          {/* الـ canvas لازم يفضل موجود في الصفحة دايماً */}
+          <div dir="ltr" className={`relative z-10 shadow-2xl shadow-black/50 ring-1 ring-white/10 ${isFabricLoaded ? "" : "invisible"}`}>
+            <canvas ref={canvasElRef} className="rounded-sm" />
+          </div>
+
+          {/* شاشة التحميل طبقة فوق الـ canvas */}
+          {(busy || initError) && (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-neutral-950/80">
+              {initError ? (
+                <p className="text-sm font-medium text-red-400">حصلت مشكلة في تحميل المحرر، حدّث الصفحة.</p>
+              ) : (
+                <>
+                  <Loader2 className="h-10 w-10 animate-spin text-red-500" />
+                  <p className="text-sm font-medium text-white/60">جاري تجهيز مساحة العمل...</p>
+                </>
+              )}
             </div>
           )}
         </main>
 
         {/* اللوحة الجانبية اليمنى (Properties & Layers) */}
         <aside className="flex w-72 flex-col border-r border-white/10 bg-neutral-900/30 overflow-y-auto">
-          
+
           {/* خصائص العنصر المحدد */}
           <div className={`flex flex-col gap-5 p-5 border-b border-white/10 transition-opacity duration-300 ${hasSelection ? 'opacity-100' : 'opacity-30 pointer-events-none'}`}>
             <h3 className="text-xs font-black tracking-wider text-white/40 uppercase">خصائص العنصر</h3>
-            
+
             <div className="space-y-4">
               {/* اختيار الخط */}
               <div className="space-y-1.5">
@@ -523,24 +639,34 @@ function EditorPage() {
           {/* مدير الطبقات (Layers) */}
           <div className="flex flex-1 flex-col p-5">
             <h3 className="mb-4 flex items-center gap-2 text-xs font-black tracking-wider text-white/40 uppercase">
-              <Layers className="h-4 w-4" /> 
+              <Layers className="h-4 w-4" />
               الطبقات ({layers.length})
             </h3>
-            
+
             <div className="flex-1 space-y-2 overflow-y-auto custom-scrollbar pr-1">
               {layers.map((layer) => (
-                <div 
-                  key={layer.id} 
-                  className="group flex items-center justify-between rounded-lg border border-white/5 bg-white/5 px-3 py-2.5 text-xs transition-colors hover:border-white/10 hover:bg-white/10"
+                <div
+                  key={layer.id}
+                  onClick={() => selectLayer(layer.index)}
+                  className="group flex cursor-pointer items-center justify-between rounded-lg border border-white/5 bg-white/5 px-3 py-2.5 text-xs transition-colors hover:border-white/10 hover:bg-white/10"
                 >
                   <span className="truncate pr-2 font-medium text-white/80">{layer.name}</span>
                   <div className="flex gap-2 text-white/30">
                     {layer.locked && <Lock className="h-3.5 w-3.5 text-amber-500/70" />}
-                    {!layer.visible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />}
+                    <button
+                      type="button"
+                      title="إظهار/إخفاء"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleLayerVisibility(layer.index);
+                      }}
+                    >
+                      {layer.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    </button>
                   </div>
                 </div>
               ))}
-              
+
               {layers.length === 0 && (
                 <div className="flex h-20 items-center justify-center rounded-lg border border-dashed border-white/10 bg-white/5">
                   <p className="text-[11px] font-medium text-white/30">مساحة العمل فارغة</p>
@@ -558,8 +684,8 @@ function EditorPage() {
 // مكونات الأزرار المساعدة (Components)
 function ToolBtn({ icon: Icon, label, onClick }: { icon: any; label: string; onClick: () => void }) {
   return (
-    <button 
-      onClick={onClick} 
+    <button
+      onClick={onClick}
       className="group flex w-full flex-col items-center gap-1.5 rounded-xl py-3 text-white/50 transition-all hover:bg-white/5 hover:text-red-400 active:scale-95"
     >
       <Icon className="h-6 w-6 transition-transform group-hover:scale-110" />
@@ -574,8 +700,8 @@ function IconBtn({ icon: Icon, onClick, title, danger }: { icon: any; onClick: (
       onClick={onClick}
       title={title}
       className={`flex aspect-square items-center justify-center rounded-lg border transition-all active:scale-95
-        ${danger 
-          ? "border-red-500/20 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white" 
+        ${danger
+          ? "border-red-500/20 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white"
           : "border-white/10 bg-white/5 text-white/70 hover:bg-white/20 hover:text-white"
         }`}
     >
@@ -583,4 +709,3 @@ function IconBtn({ icon: Icon, onClick, title, danger }: { icon: any; onClick: (
     </button>
   );
 }
-

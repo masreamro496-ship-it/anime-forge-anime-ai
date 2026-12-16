@@ -9,6 +9,12 @@ import { getFeatureStatus, startFreeTrial, unlockFeature } from "@/lib/wallet.fu
 import { Button } from "@/components/ui/button";
 import { featureAccessError } from "@/lib/feature-access";
 
+// 🔧 وضع الصيانة: true = الدخول مجاني وبدون فحص المحفظة، false = النظام الطبيعي
+const MAINTENANCE_FREE = true;
+
+const MAINTENANCE_MSG =
+  "🔧 صيانة مؤقتة لنظام المحفظة: نظام الرصيد والكريدت قيد التحديث الشامل حالياً، وسيعمل بالكامل بعد يومين فور اكتمال قاعدة البيانات الجديدة. يسعدنا إتاحة الأداة مجاناً لتجربتها الآن!";
+
 export type FeatureKey = "ai_chat" | "keys" | "art4k" | "dubbing" | "draw2d" | "world_cup";
 
 export const FEATURES: Record<FeatureKey, { cost: number; label: string; period: string }> = {
@@ -76,8 +82,9 @@ export function PaidFeatureGate({
     else if (to) navigate({ to: to as "/world-cup" });
   };
 
-  // تحميل حالة الأداة والرصيد أول ما صفحة الدفع تفتح
+  // تحميل حالة الأداة والرصيد أول ما صفحة الدفع تفتح (متعطّل وقت الصيانة)
   useEffect(() => {
+    if (MAINTENANCE_FREE) return;
     if (!open || !userId) return;
     let cancelled = false;
     setLoading(true);
@@ -184,7 +191,14 @@ export function PaidFeatureGate({
       >
         <h3 className="text-lg font-black text-gradient-gold">{meta.label}</h3>
 
-        {active ? (
+        {MAINTENANCE_FREE ? (
+          <>
+            <p className="mt-4 text-sm font-bold leading-7 text-foreground/90">{MAINTENANCE_MSG}</p>
+            <Button type="button" onClick={go} className="mt-5 w-full rounded-xl py-3 text-base font-black">
+              🎁 ادخل مجاناً الآن
+            </Button>
+          </>
+        ) : active ? (
           <>
             <p className="mt-3 text-sm font-bold">الأداة مفعّلة ✅</p>
             <Button type="button" onClick={go} className="mt-4 w-full rounded-xl py-3 text-base font-black">

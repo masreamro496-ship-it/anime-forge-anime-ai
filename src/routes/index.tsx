@@ -10,7 +10,6 @@ import {
   User,
   DollarSign,
   Upload,
-  Rocket,
   Film,
   MessageCircle,
   Palette,
@@ -920,14 +919,6 @@ function Landing() {
             <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">الخدمة مغلقة مؤقتاً</p>
           </div>
 
-          {/* شات برمجي — مدفوع بالكريدت */}
-          <PaidFeatureGate featureKey="ai_chat" href="https://anime-forge-ai-coder.lovable.app/login" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-3 sm:p-4 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#3b82f6", background: "linear-gradient(135deg, rgba(59,130,246,0.25), transparent)" }}>
-            <span className="absolute left-2 top-2 rounded-full bg-red-500 px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-white">New</span>
-            <Rocket className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#3b82f6" }} />
-            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#3b82f6" }}>شات برمجي</h3>
-            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">30 كريدت لكل ساعة · زوّد الساعات براحتك</p>
-          </PaidFeatureGate>
-
           <PaidFeatureGate featureKey="keys" href="https://anime-key-forge.lovable.app/" className="group relative block w-full overflow-hidden rounded-2xl border-2 p-3 sm:p-4 text-right transition-transform hover:scale-[1.01]" style={{ borderColor: "#a855f7", background: "linear-gradient(135deg, rgba(168,85,247,0.25), transparent)" }}>
             <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-black" style={{ color: "#a855f7" }}>جديد</span>
             <Sparkles className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#a855f7" }} />
@@ -1045,27 +1036,6 @@ function Landing() {
             <h3 className="mt-2 text-sm font-black sm:text-base text-red-500">جرافيك ديزاين</h3>
             <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
               اكسب فلوس من جرافيك ديزاين وبيع للناس، وبيع لوحات أنمي ولوحات وكتابة لوحات وشركات ونصوص
-            </p>
-          </Link>
-
-          {/* استوديو النماذج — إنشاء نموذج ذكاء اصطناعي مخصص (جديد) */}
-          <Link
-            to="/model-studio"
-            className="group relative overflow-hidden rounded-2xl border-2 p-3 sm:p-4 transition-transform hover:scale-[1.01]"
-            style={{ borderColor: "#84cc16", background: "linear-gradient(135deg, rgba(132,204,22,0.25), transparent)" }}
-          >
-            <span
-              className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-[9px] sm:text-[10px] font-black"
-              style={{ color: "#84cc16" }}
-            >
-              جديد
-            </span>
-            <Cpu className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: "#84cc16" }} />
-            <h3 className="mt-2 text-sm font-black sm:text-base" style={{ color: "#84cc16" }}>
-              إنشاء نموذج ذكاء اصطناعي مخصص
-            </h3>
-            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
-              درّب نموذج شخصية خاص بك على السحابة (مثل Gemini)، وابيعه أو استخدمه في التوليد — 10 صور فقط واسم الشخصية
             </p>
           </Link>
 
